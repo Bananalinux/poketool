@@ -261,6 +261,8 @@ public sealed class App
             Cfg.LastSave = entry.Path;
             TrySaveConfig();
             then?.Invoke();
+            if (session.Warnings.Count > 0)
+                Message("About this save", string.Join("\n\n", session.Warnings)); // checksums, a damaged newest copy
         });
     }
 

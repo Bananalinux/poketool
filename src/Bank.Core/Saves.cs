@@ -65,7 +65,7 @@ public static class SaveScanner
                 var full = Path.GetFullPath(f);
                 if (!seen.Add(full))
                     continue;
-                var entry = TryRead(full, log);
+                var entry = TryRead(full, log, cfg);
                 if (entry is not null)
                     found.Add(entry);
             }
@@ -84,16 +84,17 @@ public static class SaveScanner
         }
     }
 
-    public static SaveEntry? TryRead(string path, Action<string>? log = null)
+    public static SaveEntry? TryRead(string path, Action<string>? log = null, BankConfig? cfg = null)
     {
         try
         {
             var info = new FileInfo(path);
             if (!info.Exists || !SaveUtil.IsSizeValid(info.Length))
                 return null;
-            if (!SaveUtil.TryGetSaveFile(path, out var sav) || !sav.HasBox)
+            var read = SaveReader.Read(path, cfg);
+            if (read is null || !read.Sav.HasBox)
                 return null;
-            return Describe(path, sav, info.LastWriteTimeUtc);
+            return Describe(path, read.Sav, info.LastWriteTimeUtc);
         }
         catch (Exception ex)
         {
@@ -140,26 +141,43 @@ public sealed class SaveSession
     public string Path { get; }
     public SaveEntry Entry { get; private set; }
 
-    private SaveSession(BankConfig cfg, string path, SaveFile sav)
+    /// <summary>The file as this session last read or wrote it, and PKHeX's writing of it unchanged: a write keeps every
+    /// byte that the session's changes don't change (<see cref="SaveReader.Merge"/>).</summary>
+    private byte[] _original, _noop;
+
+    /// <summary>What the player should know about this save before changing it (checksums that don't match, a damaged
+    /// newest copy). Empty for a save in good order.</summary>
+    public IReadOnlyList<string> Warnings { get; private set; } = [];
+
+    private SaveSession(BankConfig cfg, string path, SaveRead read)
     {
         _cfg = cfg;
         Path = path;
-        Sav = sav;
+        Sav = read.Sav;
+        (_original, _noop) = (read.Original, Noop(read));
+        Warnings = read.Warnings;
         var info = new FileInfo(path);
         _mtime = info.LastWriteTimeUtc;
         _size = info.Length;
-        Entry = SaveScanner.Describe(path, sav, _mtime);
+        Entry = SaveScanner.Describe(path, Sav, _mtime);
     }
 
+    /// <summary>Opens a save. Checksums that don't match are no reason to refuse it: romhacks keep their own data where
+    /// PKHeX expects a checksum, and the games load such saves. Only a file PKHeX can't read at all is refused.</summary>
     public static SaveSession Open(BankConfig cfg, string path)
     {
-        if (!SaveUtil.TryGetSaveFile(path, out var sav))
-            throw new BankException($"{System.IO.Path.GetFileName(path)} isn't a save PKHeX can read.");
-        if (!sav.HasBox)
-            throw new BankException($"{Names.Game(sav.Version)} saves have no PC boxes.");
-        if (!sav.ChecksumsValid)
-            throw new BankException($"{System.IO.Path.GetFileName(path)}: the save's checksums are wrong (a damaged save). It is left alone.");
-        return new SaveSession(cfg, path, sav);
+        var read = SaveReader.Read(path, cfg)
+            ?? throw new BankException($"{System.IO.Path.GetFileName(path)} isn't a save PKHeX can read.");
+        if (!read.Sav.HasBox)
+            throw new BankException($"{Names.Game(read.Sav.Version)} saves have no PC boxes.");
+        return new SaveSession(cfg, path, read);
+    }
+
+    /// <summary>PKHeX's writing of the save as it was read (from a fresh read, so the session's own copy stays untouched).</summary>
+    private byte[] Noop(SaveRead read)
+    {
+        var again = SaveReader.Read(read.Original, Path, _cfg) ?? throw new BankException($"{System.IO.Path.GetFileName(Path)} can't be read again.");
+        return again.Sav.Write().ToArray();
     }
 
     public int BoxCount => Sav.BoxCount;
@@ -276,24 +294,48 @@ public sealed class SaveSession
             Backup();
             _backedUp = true;
         }
-        var data = Sav.Write();
-        FileUtil.WriteAtomic(Path, data.Span);
+        var edited = Sav.Write().ToArray();
+        var data = SaveReader.MergesWrites(Sav) ? SaveReader.Merge(_original, _noop, edited) : edited;
+        var check = Verify(data, edited);
+        FileUtil.WriteAtomic(Path, data);
+        (_original, _noop) = (data, check.Sav.Write().ToArray());
         var info = new FileInfo(Path);
         _mtime = info.LastWriteTimeUtc;
         _size = info.Length;
         Entry = SaveScanner.Describe(Path, Sav, _mtime);
     }
 
+    /// <summary>Reads <paramref name="data"/> the way the next open will, and refuses to write it unless every box slot and
+    /// the party read back as in PKHeX's own writing of the save (<paramref name="edited"/>).</summary>
+    private SaveRead Verify(byte[] data, byte[] edited)
+    {
+        var name = System.IO.Path.GetFileName(Path);
+        var back = SaveReader.Read(data, Path, _cfg);
+        var want = ReferenceEquals(data, edited) ? back : SaveReader.Read(edited, Path, _cfg);
+        bool same = back is not null && want is not null && back.Sav.GetType() == want.Sav.GetType() && back.Sav.PartyCount == want.Sav.PartyCount;
+        for (int b = 0; same && b < want!.Sav.BoxCount; b++)
+        {
+            for (int s = 0; same && s < want.Sav.BoxSlotCount; s++)
+                same = back!.Sav.GetBoxSlotAtIndex(b, s).Data.SequenceEqual(want.Sav.GetBoxSlotAtIndex(b, s).Data);
+        }
+        for (int i = 0; same && want!.Sav.HasParty && i < want.Sav.PartyCount; i++)
+            same = back!.Sav.GetPartySlotAtIndex(i).Data.SequenceEqual(want.Sav.GetPartySlotAtIndex(i).Data);
+        if (!same)
+            throw new BankException($"{name} couldn't be written so that it reads back the same. Nothing on the card was changed.");
+        return back!;
+    }
+
     /// <summary>Throws away changes that weren't written: reads the file again.</summary>
     public void Reload()
     {
-        if (!SaveUtil.TryGetSaveFile(Path, out var sav))
-            throw new BankException($"{System.IO.Path.GetFileName(Path)} can't be read any more.");
-        Sav = sav;
+        var read = SaveReader.Read(Path, _cfg) ?? throw new BankException($"{System.IO.Path.GetFileName(Path)} can't be read any more.");
+        Sav = read.Sav;
+        (_original, _noop) = (read.Original, Noop(read));
+        Warnings = read.Warnings;
         var info = new FileInfo(Path);
         _mtime = info.LastWriteTimeUtc;
         _size = info.Length;
-        Entry = SaveScanner.Describe(Path, sav, _mtime);
+        Entry = SaveScanner.Describe(Path, Sav, _mtime);
     }
 
     private void Backup()

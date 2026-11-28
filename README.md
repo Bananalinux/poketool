@@ -98,6 +98,18 @@ reached over the network like the games:
   history.log                every move, import and trade
 ```
 
+**Saves whose checksums don't match** open, with a note saying so: romhacks keep their own data where PKHeX expects a
+checksum, and an emulator can leave a save's newest copy cut off. The game loads such saves, so Poketool does too:
+
+- Gen 3 and 4 keep two copies of the save. When the newest is damaged and the older one is intact, Poketool opens the
+  older one, the one the game loads (PKHeX alone would show the damaged one).
+- In Gen 3 and 4 a write changes only the bytes your change changes, with their blocks' checksums; everything else
+  (a hack's data in the Hall of Fame or e-Reader sectors, a block PKHeX disagrees with, the other copy) stays byte for
+  byte as it was. Gen 1, 2 and 5 are written as PKHeX writes them, all checksums fixed (Gen 5's checksums depend on
+  each other).
+- Each write is read back before it goes to the card, and refused if the boxes or the party don't read back as written.
+- Only a file PKHeX can't read as a save at all is refused. The backup before the first change is made as always.
+
 Settings are in the app (Menu > Settings) and in `/storage/.config/rocknixds/bank.json`: the folders searched for saves
 (`saveFolders`, `/storage/roms` by default), the number of bank boxes, the trade port (47900, and 47901 for finding
 rooms), the name partners see, and the language of species, move and item names.
@@ -180,7 +192,7 @@ trades fairly.
 
 | | |
 |---|---|
-| `src/Bank.Core` | saves (`Saves.cs`), the bank (`BankStore.cs`), moves, copies and the party (`Mover.cs`), the editors' changes (`Editing.cs`: new Pokémon, PID-bound edits, *make legal*, badges, Pokédex), legality, trade evolutions, the trade protocol (`Trade/`: SPAKE2, the encrypted channel, the trade's state machine, the host/join/LAN discovery) |
+| `src/Bank.Core` | saves (`Saves.cs`; `SaveReader.cs`: which copy to read, checksums, writing back only what changed), the bank (`BankStore.cs`), moves, copies and the party (`Mover.cs`), the editors' changes (`Editing.cs`: new Pokémon, PID-bound edits, *make legal*, badges, Pokédex), legality, trade evolutions, the trade protocol (`Trade/`: SPAKE2, the encrypted channel, the trade's state machine, the host/join/LAN discovery) |
 | `src/Bank.App` | the dual-screen app on SDL2: one window over both panels (as the ROCKNIXDS menu's), drawn at each panel's resolution (1× on the RG DS, 1.6× on the Plus) in ROCKNIXDS Pixel's colours and font; the pad read from its evdev node, touch on the bottom panel; the box screen (`BoxScreen.cs`), the editors (`Fields.cs`: the list of values every editor uses, `Editors.cs`: Pokémon, trainer, bag, Pokédex, box) |
 | `tests/Bank.Tests` | xUnit: saves made from scratch for each generation (no game data in the repository), the `.dsv` footer, the bank, conversions, legality, trade evolutions, SPAKE2, whole trades over loopback including dropped connections |
 | `device/` | the launcher, the menu entry and its pictures (`media/`), the installer |
