@@ -47,16 +47,24 @@ public sealed class Mover(BankConfig cfg, BankStore bank, History history)
 
     public bool IsLocked(Slot s) => s.Area == Area.Save && Save is not null && Save.IsLocked(s.Box, s.Index);
 
+    /// <summary>Why a locked slot is locked.</summary>
+    private string LockedWhy(params Slot[] slots) =>
+        slots.Any(s => s.Area == Area.Save && Save is { } save && save.IsUnreadable(s.Box, s.Index))
+            ? "That slot holds data Poketool can't read (a damaged Pokémon, or a romhack's own), so it is left alone."
+            : "That slot is locked by the game (its battle box or a team in use).";
+
     /// <summary>Checks <paramref name="pk"/> for a slot in <paramref name="area"/>.</summary>
     public PlaceCheck Check(PKM pk, Area area)
     {
         if (area == Area.Bank)
             return new PlaceCheck(pk, null, [], null); // the bank keeps every format as it is
         var sav = Save ?? throw new InvalidOperationException("no save open");
-        return CheckForSave(cfg, pk, sav.Sav);
+        return CheckForSave(cfg, pk, sav.Sav, sav.Romhack);
     }
 
-    public static PlaceCheck CheckForSave(BankConfig cfg, PKM pk, SaveFile sav)
+    /// <param name="romhack">The save is a romhack's: its encounters, levels and learnsets aren't the game's, so the
+    /// legality check (which knows only the game's) is left out. Format limits still apply.</param>
+    public static PlaceCheck CheckForSave(BankConfig cfg, PKM pk, SaveFile sav, bool romhack = false)
     {
         var name = Names.Species(pk.Species);
         var game = Names.Game(sav.Version);
@@ -84,6 +92,8 @@ public sealed class Mover(BankConfig cfg, BankStore bank, History history)
             return new PlaceCheck(null, $"{name} can't go to {game}: {string.Join(" ", errata)}", [], null);
 
         var warnings = new List<string>();
+        if (romhack)
+            return new PlaceCheck(converted, null, warnings, note);
         var verdict = Legality.Check(converted);
         if (verdict.Analysed && !verdict.Valid)
         {
@@ -106,6 +116,8 @@ public sealed class Mover(BankConfig cfg, BankStore bank, History history)
         var save = Save ?? throw new InvalidOperationException("no save open");
         if (!save.HasParty)
             return $"{save.Entry.GameName} saves have no party.";
+        if (save.HasUnreadableParty)
+            return "The party holds a Pokémon Poketool can't read (a damaged one, or a romhack's own), so the party is left as it is.";
         var after = PartyAfter(save, writes);
         if (after.Count > SaveSession.PartySize)
             return "The party is full: six Pokémon at most.";
@@ -148,7 +160,7 @@ public sealed class Mover(BankConfig cfg, BankStore bank, History history)
         var a = Read(from) ?? throw new InvalidOperationException("nothing to move");
         var b = Read(to);
         if (IsLocked(from) || IsLocked(to))
-            return Refuse("That slot is locked by the game (its battle box or a team in use).");
+            return Refuse(LockedWhy(from, to));
         if ((from.InGame || to.InGame) && Save is null)
             throw new InvalidOperationException("no save open");
 
@@ -206,7 +218,7 @@ public sealed class Mover(BankConfig cfg, BankStore bank, History history)
         if (Read(to) is not null)
             return Refuse("That slot isn't empty: a copy goes into an empty slot.");
         if (IsLocked(to))
-            return Refuse("That slot is locked by the game (its battle box or a team in use).");
+            return Refuse(LockedWhy(to));
         if (to.InGame && Save is null)
             throw new InvalidOperationException("no save open");
         var check = Check(a, to.Area);
@@ -262,7 +274,7 @@ public sealed class Mover(BankConfig cfg, BankStore bank, History history)
     public void Replace(Slot s, PKM pk, string why = "EDIT")
     {
         if (IsLocked(s))
-            throw new BankException("That slot is locked by the game.");
+            throw new BankException(LockedWhy(s));
         var old = Read(s);
         var landing = Landing(s, pk, (s, pk));
         if (s.Area == Area.Bank)

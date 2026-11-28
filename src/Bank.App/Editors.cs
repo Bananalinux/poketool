@@ -236,7 +236,7 @@ public sealed class MonEditorScreen : FieldScreen
         pk.RefreshChecksum();
         App.Run("Checking it...", () => Legality.Check(pk), v =>
         {
-            if (_slot.InGame && v is { Analysed: true, Valid: false })
+            if (_slot.InGame && App.Mover.Save is not { Romhack: true } && v is { Analysed: true, Valid: false })
             {
                 if (App.Cfg.BlockIllegalIntoSaves)
                 {
@@ -283,7 +283,7 @@ public sealed class MonEditorScreen : FieldScreen
     {
         var label = Current?.Label ?? "";
         Views.Header(c, App, _isNew ? "New Pokémon" : "Edit Pokémon", label);
-        var v = App.VerdictFor(_pk);
+        var v = App.VerdictFor(_pk, null, _slot.Area);
         if (_report)
         {
             _reportScroll = Views.Report(c, _pk, v, _reportScroll, "L2/R2 scroll · X closes");

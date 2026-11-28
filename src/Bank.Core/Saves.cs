@@ -21,6 +21,15 @@ public sealed record SaveEntry(
     public string FileTitle => System.IO.Path.GetFileNameWithoutExtension(Path);
 
     public string Folder => System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(Path) ?? "") ?? "";
+
+    /// <summary>Treated as a romhack: the legality check is relaxed for Pokémon going into it.</summary>
+    public bool Romhack { get; init; }
+
+    /// <summary>The known hack the file is named after ("Renegade Platinum"), or null.</summary>
+    public string? HackName { get; init; }
+
+    /// <summary>Why this save can't be opened (a romhack with its own Pokémon format), or null.</summary>
+    public string? Unsupported { get; init; }
 }
 
 /// <summary>Finds game saves under the configured folders.</summary>
@@ -94,7 +103,7 @@ public static class SaveScanner
             var read = SaveReader.Read(path, cfg);
             if (read is null || !read.Sav.HasBox)
                 return null;
-            return Describe(path, read.Sav, info.LastWriteTimeUtc);
+            return Describe(path, read, info.LastWriteTimeUtc);
         }
         catch (Exception ex)
         {
@@ -102,6 +111,13 @@ public static class SaveScanner
             return null;
         }
     }
+
+    internal static SaveEntry Describe(string path, SaveRead read, DateTime modified) => Describe(path, read.Sav, modified) with
+    {
+        Romhack = read.Romhack,
+        HackName = read.Hack?.Name,
+        Unsupported = read.Unsupported,
+    };
 
     internal static SaveEntry Describe(string path, SaveFile sav, DateTime modified)
     {
@@ -149,17 +165,20 @@ public sealed class SaveSession
     /// newest copy). Empty for a save in good order.</summary>
     public IReadOnlyList<string> Warnings { get; private set; } = [];
 
+    private SaveRead _read;
+
     private SaveSession(BankConfig cfg, string path, SaveRead read)
     {
         _cfg = cfg;
         Path = path;
         Sav = read.Sav;
+        _read = read;
         (_original, _noop) = (read.Original, Noop(read));
         Warnings = read.Warnings;
         var info = new FileInfo(path);
         _mtime = info.LastWriteTimeUtc;
         _size = info.Length;
-        Entry = SaveScanner.Describe(path, Sav, _mtime);
+        Entry = Describe();
     }
 
     /// <summary>Opens a save. Checksums that don't match are no reason to refuse it: romhacks keep their own data where
@@ -170,6 +189,8 @@ public sealed class SaveSession
             ?? throw new BankException($"{System.IO.Path.GetFileName(path)} isn't a save PKHeX can read.");
         if (!read.Sav.HasBox)
             throw new BankException($"{Names.Game(read.Sav.Version)} saves have no PC boxes.");
+        if (read.Unsupported is { } why)
+            throw new BankException(why);
         return new SaveSession(cfg, path, read);
     }
 
@@ -179,6 +200,34 @@ public sealed class SaveSession
         var again = SaveReader.Read(read.Original, Path, _cfg) ?? throw new BankException($"{System.IO.Path.GetFileName(Path)} can't be read again.");
         return again.Sav.Write().ToArray();
     }
+
+    /// <summary>Treated as a romhack (<see cref="BankConfig.RomhackSaves"/>): Pokémon going into it aren't held to the
+    /// original game's legality check.</summary>
+    public bool Romhack
+    {
+        get => _read.Romhack;
+        set
+        {
+            _read.Romhack = value;
+            _cfg.SetRomhack(Path, value);
+            Entry = Entry with { Romhack = value };
+        }
+    }
+
+    /// <summary>The known romhack the file is named after, or null.</summary>
+    public RomhackInfo? Hack => _read.Hack;
+
+    private SaveEntry Describe() => SaveScanner.Describe(Path, Sav, _mtime) with
+    {
+        Romhack = _read.Romhack,
+        HackName = _read.Hack?.Name,
+    };
+
+    /// <summary>The slot holds data PKHeX can't read as a Pokémon (a damaged one, a romhack's own): left alone.</summary>
+    public bool IsUnreadable(int box, int slot) => _read.BadSlots.Contains((box, slot));
+
+    /// <summary>A party Pokémon can't be read, so the party (written whole) can't be changed.</summary>
+    public bool HasUnreadableParty => _read.BadParty;
 
     public int BoxCount => Sav.BoxCount;
     public int SlotsPerBox => Sav.BoxSlotCount;
@@ -209,7 +258,7 @@ public sealed class SaveSession
     }
 
     /// <summary>The slot can't be changed: the game's battle box, a team in use and the like.</summary>
-    public bool IsLocked(int box, int slot) => Sav.IsBoxSlotLocked(box, slot) || Sav.IsBoxSlotOverwriteProtected(box, slot);
+    public bool IsLocked(int box, int slot) => Sav.IsBoxSlotLocked(box, slot) || Sav.IsBoxSlotOverwriteProtected(box, slot) || IsUnreadable(box, slot);
 
     public const int PartySize = 6;
 
@@ -302,7 +351,7 @@ public sealed class SaveSession
         var info = new FileInfo(Path);
         _mtime = info.LastWriteTimeUtc;
         _size = info.Length;
-        Entry = SaveScanner.Describe(Path, Sav, _mtime);
+        Entry = Describe();
     }
 
     /// <summary>Reads <paramref name="data"/> the way the next open will, and refuses to write it unless every box slot and
@@ -330,12 +379,13 @@ public sealed class SaveSession
     {
         var read = SaveReader.Read(Path, _cfg) ?? throw new BankException($"{System.IO.Path.GetFileName(Path)} can't be read any more.");
         Sav = read.Sav;
+        _read = read;
         (_original, _noop) = (read.Original, Noop(read));
         Warnings = read.Warnings;
         var info = new FileInfo(Path);
         _mtime = info.LastWriteTimeUtc;
         _size = info.Length;
-        Entry = SaveScanner.Describe(Path, Sav, _mtime);
+        Entry = Describe();
     }
 
     private void Backup()

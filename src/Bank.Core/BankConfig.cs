@@ -59,6 +59,41 @@ public sealed class BankConfig
     /// <summary>The pad's evdev name. The RG DS's is retrogame_joypad; empty: SDL's gamepads only.</summary>
     public string PadDevice { get; set; } = "retrogame_joypad";
 
+    /// <summary>Saves (by path) the player said are, or aren't, romhacks. A romhack's Pokémon aren't held to the original
+    /// game's legality check (its encounters, levels and learnsets are the hack's). Saves not listed: a romhack when the file's
+    /// name is a known hack's (<see cref="Romhacks"/>).</summary>
+    public Dictionary<string, bool> RomhackSaves { get; set; } = [];
+
+    /// <summary>Gen 3 saves (by path) read as another game than PKHeX guesses from the data: RS, E or FRLG. For hacks
+    /// whose changes make the guess go wrong.</summary>
+    public Dictionary<string, string> RomhackBaseGames { get; set; } = [];
+
+    /// <summary>Whether the save at <paramref name="path"/> is treated as a romhack: the player's choice, or else
+    /// <paramref name="byName"/> (the file is named after a known hack).</summary>
+    public bool RomhackFor(string path, bool byName) => RomhackSaves.TryGetValue(path, out var on) ? on : byName;
+
+    /// <summary>Sets (or with null forgets) the player's choice for one save.</summary>
+    public void SetRomhack(string path, bool? on)
+    {
+        if (on is { } v)
+            RomhackSaves[path] = v;
+        else
+            RomhackSaves.Remove(path);
+    }
+
+    public static readonly string[] BaseGames = ["RS", "E", "FRLG"];
+
+    public string? BaseGameFor(string path) => RomhackBaseGames.TryGetValue(path, out var g) && BaseGames.Contains(g) ? g : null;
+
+    /// <summary>Reads a Gen 3 save as Ruby/Sapphire (RS), Emerald (E) or FireRed/LeafGreen (FRLG); null: PKHeX's guess.</summary>
+    public void SetBaseGame(string path, string? game)
+    {
+        if (game is not null && BaseGames.Contains(game))
+            RomhackBaseGames[path] = game;
+        else
+            RomhackBaseGames.Remove(path);
+    }
+
     /// <summary>Folder names never searched for saves (case-insensitive).</summary>
     public List<string> SkipFolders { get; set; } =
         ["images", "videos", "manuals", "savestates", "downloaded_images", "bios", "screenshots", "thumbnails", "media", "backup-bank"];

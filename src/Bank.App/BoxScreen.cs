@@ -813,13 +813,14 @@ public sealed class BoxScreen(App app) : Screen(app)
         var pk = _held?.Pk ?? UnderCursor;
         if (_report && pk is not null)
         {
-            DrawReport(c, pk, App.VerdictFor(pk));
+            DrawReport(c, pk, App.VerdictFor(pk, null, (_held?.From ?? SlotOf(Cur, _row * 6 + _col)).Area));
             return;
         }
         if (pk is not null)
         {
-            string where = _held is { } h ? "Holding: from " + App.Mover.Where(h.From) : App.Mover.Where(SlotOf(Cur, _row * 6 + _col));
-            Views.MonDetails(c, App, pk, App.VerdictFor(pk), where);
+            var from = _held?.From ?? SlotOf(Cur, _row * 6 + _col);
+            string where = _held is not null ? "Holding: from " + App.Mover.Where(from) : App.Mover.Where(from);
+            Views.MonDetails(c, App, pk, App.VerdictFor(pk, null, from.Area), where);
             return;
         }
         if (Cur.Area == Area.Save && App.Mover.Save is { } save)
@@ -1025,7 +1026,7 @@ public sealed class BoxScreen(App app) : Screen(app)
                 c.Mon(pk, cx + 2, cy + 2, Cell - 4, Cell - 4, 1, isHeldSource ? (byte)60 : (byte)255);
                 if (pk.IsShiny)
                     c.Icon(Icons.Star, cx + 3, cy + 3, 1, Color.Hex(0xffc93c));
-                var v = App.VerdictFor(pk, pane.Keys[idx]);
+                var v = App.VerdictFor(pk, pane.Keys[idx], slot.Area);
                 if (v is { Analysed: true, Valid: false })
                 {
                     c.Fill(cx + Cell - 13, cy + 3, 10, 10, p.Bad);

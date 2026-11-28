@@ -110,6 +110,44 @@ checksum, and an emulator can leave a save's newest copy cut off. The game loads
 - Each write is read back before it goes to the card, and refused if the boxes or the party don't read back as written.
 - Only a file PKHeX can't read as a save at all is refused. The backup before the first change is made as always.
 
+### Romhacks
+
+PKHeX reads a romhack's save when the hack kept the original game's save format, and most Gen 3, 4 and 5 hacks did.
+Saves are recognised by their contents, not their names, so a hack's save is listed under the game it was made from
+(Black 2 for Blaze Black 2) whatever the file is called.
+
+**Romhack mode** (per save: Menu > *Edit the game* > *Romhack mode*): the hack changed encounters, levels and learnsets,
+so its Pokémon would all fail PKHeX's check, which knows only the original game. In romhack mode the check is left out
+for that save: Pokémon go into it without the question or the refusal, and its own show *Romhack* instead of a red
+mark. Format limits still apply (a species, move or item the game's format doesn't have). A Pokémon taken out of a
+hack and moved into an original game is checked there as usual, settings and all. Saves named after one of these
+hacks start in romhack mode (the setting overrides it):
+
+| Hack | Read as | |
+|---|---|---|
+| Renegade Platinum | Platinum | romhack mode |
+| Sacred Gold, Storm Silver | HeartGold, SoulSilver | romhack mode |
+| Blaze Black 2, Volt White 2 (and Redux) | Black 2, White 2 | romhack mode |
+| Blaze Black, Volt White | Black, White | romhack mode |
+| Any other hack in its game's format (binary hacks of Ruby, FireRed, Emerald; Gen 4/5 hacks) | its game | turn romhack mode on yourself |
+| Radical Red, Unbound (CFRU), Inclement Emerald, Elite Redux, Emerald Imperium (Pokémon-expansion) | - | **not supported** |
+
+**Not supported: hacks with their own Pokémon format.** CFRU and Pokémon-expansion hacks number their species, moves
+and items past the original game's lists and store more boxes elsewhere; PKHeX reads them wrong, and writing would
+damage them. They are listed with *Not supported* and never opened: by name (the table), or by their contents (a
+species number past the game's list, or three or more slots that can't be read).
+
+**GBA hacks read as the wrong game.** PKHeX tells Ruby/Sapphire, Emerald and FireRed/LeafGreen apart by one value in
+the save; a hack that moved things can be taken for another of them (then the party and trainer are read from the wrong
+place; the boxes are the same in all three). *Read as* in the same menu picks the game: PKHeX's guess, Ruby/Sapphire,
+Emerald, FireRed/LeafGreen.
+
+**Slots that can't be read** (a bad egg, a hack's own Pokémon in an otherwise readable save) are locked: nothing is put
+into them or taken out, and with one in the party the party isn't changed.
+
+These hacks are listed from what is known of how they're made; they were tested with saves made from scratch in the
+same format (`tests/Bank.Tests/RomhackTests.cs`), not with saves from the hacks themselves.
+
 Settings are in the app (Menu > Settings) and in `/storage/.config/rocknixds/bank.json`: the folders searched for saves
 (`saveFolders`, `/storage/roms` by default), the number of bank boxes, the trade port (47900, and 47901 for finding
 rooms), the name partners see, and the language of species, move and item names.
@@ -192,7 +230,7 @@ trades fairly.
 
 | | |
 |---|---|
-| `src/Bank.Core` | saves (`Saves.cs`; `SaveReader.cs`: which copy to read, checksums, writing back only what changed), the bank (`BankStore.cs`), moves, copies and the party (`Mover.cs`), the editors' changes (`Editing.cs`: new Pokémon, PID-bound edits, *make legal*, badges, Pokédex), legality, trade evolutions, the trade protocol (`Trade/`: SPAKE2, the encrypted channel, the trade's state machine, the host/join/LAN discovery) |
+| `src/Bank.Core` | saves (`Saves.cs`; `SaveReader.cs`: which copy to read, checksums, writing back only what changed, slots that can't be read; `Romhacks.cs`: hacks known by name), the bank (`BankStore.cs`), moves, copies and the party (`Mover.cs`), the editors' changes (`Editing.cs`: new Pokémon, PID-bound edits, *make legal*, badges, Pokédex), legality, trade evolutions, the trade protocol (`Trade/`: SPAKE2, the encrypted channel, the trade's state machine, the host/join/LAN discovery) |
 | `src/Bank.App` | the dual-screen app on SDL2: one window over both panels (as the ROCKNIXDS menu's), drawn at each panel's resolution (1× on the RG DS, 1.6× on the Plus) in ROCKNIXDS Pixel's colours and font; the pad read from its evdev node, touch on the bottom panel; the box screen (`BoxScreen.cs`), the editors (`Fields.cs`: the list of values every editor uses, `Editors.cs`: Pokémon, trainer, bag, Pokédex, box) |
 | `tests/Bank.Tests` | xUnit: saves made from scratch for each generation (no game data in the repository), the `.dsv` footer, the bank, conversions, legality, trade evolutions, SPAKE2, whole trades over loopback including dropped connections |
 | `device/` | the launcher, the menu entry and its pictures (`media/`), the installer |

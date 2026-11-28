@@ -238,7 +238,7 @@ public sealed class App
         {
             return;
         }
-        if (SaveScanner.TryRead(path!, Log) is { } fresh)
+        if (SaveScanner.TryRead(path!, Log, Cfg) is { } fresh)
             Saves[i] = fresh;
     }
 
@@ -261,8 +261,11 @@ public sealed class App
             Cfg.LastSave = entry.Path;
             TrySaveConfig();
             then?.Invoke();
-            if (session.Warnings.Count > 0)
-                Message("About this save", string.Join("\n\n", session.Warnings)); // checksums, a damaged newest copy
+            if (session.Warnings.Count > 0) // checksums, a damaged newest copy, slots that can't be read
+            {
+                var hint = session.Romhack ? "" : "\n\nIf this is a romhack: Menu > Edit the game > Romhack mode.";
+                Message("About this save", string.Join("\n\n", session.Warnings) + hint);
+            }
         });
     }
 
@@ -275,9 +278,12 @@ public sealed class App
 
     private static string Key(PKM pk) => pk.GetType().Name + PkmIO.Hash(pk);
 
-    /// <summary>The verdict for <paramref name="pk"/>, or null while it's being checked (it is queued).</summary>
-    public LegalityVerdict? VerdictFor(PKM pk, string? key = null)
+    /// <summary>The verdict for <paramref name="pk"/>, or null while it's being checked (it is queued). In the open game
+    /// (<paramref name="area"/> its boxes or party) when that game is a romhack: <see cref="Legality.Romhack"/>.</summary>
+    public LegalityVerdict? VerdictFor(PKM pk, string? key = null, Area? area = null)
     {
+        if (area is Area.Save or Area.Party && Mover.Save is { Romhack: true })
+            return Legality.Romhack;
         key ??= Key(pk);
         if (_verdicts.TryGetValue(key, out var v))
             return v;

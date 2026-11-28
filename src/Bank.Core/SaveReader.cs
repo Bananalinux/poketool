@@ -15,6 +15,21 @@ internal sealed class SaveRead(SaveFile sav, byte[] original, byte[] view)
     public byte[] View { get; } = view;
 
     public List<string> Warnings { get; } = [];
+
+    /// <summary>Why the save can't be opened (a romhack with its own Pokémon format), or null.</summary>
+    public string? Unsupported { get; set; }
+
+    /// <summary>Box slots (box, slot) that hold something PKHeX can't read: never overwritten or moved.</summary>
+    public HashSet<(int Box, int Slot)> BadSlots { get; } = [];
+
+    /// <summary>A party Pokémon PKHeX can't read: the party is left as it is.</summary>
+    public bool BadParty { get; set; }
+
+    /// <summary>The known romhack the file is named after, or null.</summary>
+    public RomhackInfo? Hack { get; set; }
+
+    /// <summary>Treated as a romhack: the player's choice, or a known hack's name.</summary>
+    public bool Romhack { get; set; }
 }
 
 /// <summary>
@@ -41,6 +56,8 @@ internal static class SaveReader
                 return null;
             sav = intact;
         }
+        if (sav is SAV3 && cfg?.BaseGameFor(path) is { } baseGame && ReadAs(sav, baseGame) is { } other)
+            sav = other;
 
         var read = new SaveRead(sav, original, view);
         read.Warnings.AddRange(notes);
@@ -50,6 +67,9 @@ internal static class SaveReader
                 ? "Some of the save's checksums don't match (a romhack's own data, or a save cut off). The game loads it, so Poketool opens it and changes only what you change."
                 : "Some of the save's checksums don't match (a romhack's own data, or a damaged save). Poketool opens it, and writing a change fixes these checksums; a backup is made first.");
         }
+        read.Hack = Romhacks.Match(System.IO.Path.GetFileNameWithoutExtension(path));
+        read.Romhack = cfg?.RomhackFor(path, read.Hack is { Supported: true }) ?? read.Hack is { Supported: true };
+        FindUnreadable(read);
         return read;
     }
 
@@ -73,6 +93,21 @@ internal static class SaveReader
                 final[i] = edited[i];
         }
         return final;
+    }
+
+    private static SaveFile? ReadAs(SaveFile sav, string baseGame)
+    {
+        var raw = sav.Data.ToArray();
+        SaveFile? other = baseGame switch
+        {
+            "RS" when sav is not SAV3RS => new SAV3RS(raw),
+            "E" when sav is not SAV3E => new SAV3E(raw),
+            "FRLG" when sav is not SAV3FRLG => new SAV3FRLG(raw),
+            _ => null,
+        };
+        if (other is not null)
+            sav.Metadata.ShareExtraInfo(other.Metadata); // a header or footer the file had stays
+        return other;
     }
 
     // ---- the copy the game loads ----
@@ -157,5 +192,84 @@ internal static class SaveReader
     {
         var block = data.AsSpan(offset, len);
         return Checksums.CRC16_CCITT(block[..^footer]) == ReadUInt16LittleEndian(block[^2..]);
+    }
+
+    // ---- slots PKHeX can't read ----
+
+    /// <summary>The internal species numbers of Gen 3: 1-251, the unused 252-276, 277-411 for Hoenn, 412 for an egg.</summary>
+    private const int Gen3LastInternal = 412;
+
+    /// <summary>
+    /// Marks slots holding data that isn't a Pokémon PKHeX can read (a romhack's expanded species list, a damaged slot),
+    /// so they are never overwritten. A save full of them is a romhack with its own Pokémon format: not opened at all.
+    /// </summary>
+    private static void FindUnreadable(SaveRead read)
+    {
+        var sav = read.Sav;
+        if (read.Hack is { Supported: false } known)
+            read.Unsupported = known.Why;
+        if (sav.Generation is < 3 or > 5)
+            return;
+        bool expanded = false;
+        for (int b = 0; b < sav.BoxCount; b++)
+        {
+            for (int s = 0; s < sav.BoxSlotCount; s++)
+            {
+                if (Check(() => sav.GetBoxSlotAtIndex(b, s)))
+                    read.BadSlots.Add((b, s));
+            }
+        }
+        if (sav.HasParty)
+        {
+            for (int i = 0; i < Math.Min(sav.PartyCount, 6); i++)
+            {
+                if (Check(() => sav.GetPartySlotAtIndex(i)))
+                    read.BadParty = true;
+            }
+        }
+        int bad = read.BadSlots.Count + (read.BadParty ? 1 : 0);
+        if (read.Unsupported is null && (expanded || bad >= 3))
+        {
+            read.Unsupported = expanded
+                ? "This save is from a romhack with more Pokémon than the original game (Radical Red, Unbound and other CFRU or Pokémon-expansion hacks). PKHeX can't read those, so Poketool leaves it alone."
+                : $"{bad} of this save's Pokémon slots can't be read: a romhack with its own Pokémon format, or a badly damaged save. Poketool leaves it alone.";
+        }
+        else if (bad > 0)
+        {
+            read.Warnings.Add(bad == 1
+                ? "One slot holds a Pokémon Poketool can't read (a damaged one, or a romhack's own). It is locked, so nothing overwrites it."
+                : $"{bad} slots hold Pokémon Poketool can't read (damaged ones, or a romhack's own). They are locked, so nothing overwrites them.");
+        }
+
+        bool Check(Func<PKM> get)
+        {
+            PKM pk;
+            try
+            {
+                pk = get();
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+            if (pk.Species == 0)
+            {
+                // empty, as the game sees it too, except in Gen 3: a species number past the game's list (which PKHeX
+                // reads as none), or a bad egg (data that doesn't match its checksum)
+                if (pk is not PK3 p3 || p3.PID == 0)
+                    return false;
+                if (p3.ChecksumValid && p3.SpeciesInternal > Gen3LastInternal)
+                    expanded = true;
+                return !p3.ChecksumValid || p3.SpeciesInternal > Gen3LastInternal;
+            }
+            if (!pk.ChecksumValid)
+                return true;
+            if (pk is PK3 { SpeciesInternal: > Gen3LastInternal })
+            {
+                expanded = true;
+                return true;
+            }
+            return pk.Species > sav.MaxSpeciesID;
+        }
     }
 }

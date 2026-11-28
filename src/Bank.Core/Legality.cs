@@ -4,10 +4,11 @@ using PKHeX.Core;
 namespace Rocknixds.Bank;
 
 /// <summary>The result of PKHeX's legality analysis for one Pokémon.</summary>
-public sealed record LegalityVerdict(bool Valid, bool Analysed, IReadOnlyList<string> Problems, string Report)
+/// <param name="Skipped">Why the check was left out (a romhack's save), or null.</param>
+public sealed record LegalityVerdict(bool Valid, bool Analysed, IReadOnlyList<string> Problems, string Report, string? Skipped = null)
 {
     /// <summary>One line for a badge: "Legal" or the first problem.</summary>
-    public string Headline => !Analysed ? "Not checked" : Valid ? "Legal" : Problems.Count > 0 ? Problems[0] : "Not legal";
+    public string Headline => Skipped ?? (!Analysed ? "Not checked" : Valid ? "Legal" : Problems.Count > 0 ? Problems[0] : "Not legal");
 }
 
 /// <summary>
@@ -17,6 +18,13 @@ public sealed record LegalityVerdict(bool Valid, bool Analysed, IReadOnlyList<st
 public static class Legality
 {
     private static readonly ConcurrentDictionary<string, LegalityVerdict> Cache = new();
+
+    /// <summary>What a Pokémon in a romhack's save shows: the check knows only the original game's encounters, levels and
+    /// learnsets, which the hack changed. Moving it to an original game checks it there.</summary>
+    public static readonly LegalityVerdict Romhack = new(true, false, [],
+        "Romhack mode is on for this save, so its Pokémon aren't held to the original game's legality check: the hack's " +
+        "encounters, levels and learnsets aren't the game's. Moving one into an original game checks it there.",
+        "Romhack: not checked");
 
     public static LegalityVerdict Check(PKM pk)
     {

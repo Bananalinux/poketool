@@ -45,14 +45,14 @@ public static class Views
     }
 
     public static Color VerdictColor(Palette p, LegalityVerdict? v) =>
-        v is null ? p.Muted : !v.Analysed ? p.Warn : v.Valid ? p.Good : p.Bad;
+        v is null || v.Skipped is not null ? p.Muted : !v.Analysed ? p.Warn : v.Valid ? p.Good : p.Bad;
 
     /// <summary>The legality badge: "✓ Legal", "✗ Not legal", "Checking...".</summary>
     public static float Badge(Canvas c, LegalityVerdict? v, float x, float y, int size = 15)
     {
         var p = c.P;
         var col = VerdictColor(p, v);
-        string label = v is null ? "Checking" : !v.Analysed ? "Unknown" : v.Valid ? "Legal" : "Not legal";
+        string label = v is null ? "Checking" : v.Skipped is not null ? "Romhack" : !v.Analysed ? "Unknown" : v.Valid ? "Legal" : "Not legal";
         float w = c.Measure(label, size, true) + 34;
         c.Box(x, y, w, size + 11, col, col, 1);
         var ink = p.IsDark ? Color.Hex(0x0b1016) : Color.Hex(0xffffff);
@@ -118,7 +118,7 @@ public static class Views
         // legality
         c.Fill(16, 246, 608, 2, p.Rule);
         float bw = Badge(c, v, 16, 256);
-        string verdictText = v is null ? "PKHeX is checking this Pokémon..." : v.Valid ? "Passes PKHeX's legality checks." : v.Headline;
+        string verdictText = v is null ? "PKHeX is checking this Pokémon..." : v.Skipped is not null ? "A romhack's save: not held to the original game's check." : v.Valid ? "Passes PKHeX's legality checks." : v.Headline;
         c.Text(verdictText, 16 + bw + 12, 259, 15, v is { Valid: false } ? p.Bad : p.Muted, maxW: 608 - bw - 12 - 90);
         c.Text("X: report", 624, 259, 14, p.Muted, Align.Right);
 
@@ -247,6 +247,10 @@ public static class Views
         Row("Generation", $"{e.Generation}");
         Row("Saved", e.Modified.ToLocalTime().ToString("yyyy-MM-dd  HH:mm"));
         Row("File", Path.GetFileName(e.Path) + "  in " + e.Folder);
+        if (e.Unsupported is not null)
+            Row("Romhack", "not supported: its own Pokémon format");
+        else if (e.Romhack)
+            Row("Romhack", (e.HackName ?? "yes") + ": legality not checked");
         if (party is { Count: > 0 })
         {
             c.Text("Party", 36, y + 8, 16, p.Muted);

@@ -75,6 +75,11 @@ public sealed class SavePickerScreen(App app) : Screen(app)
         if (App.Saves.Count == 0)
             return;
         var e = App.Saves[_sel];
+        if (e.Unsupported is { } why)
+        {
+            App.Message("This save can't be opened", why);
+            return;
+        }
         App.OpenSave(e, () =>
         {
             App.Pop();
@@ -172,8 +177,17 @@ public sealed class SavePickerScreen(App app) : Screen(app)
             c.Text(e.GameName, 30, y + 9, 19, p.Ink, bold: true, maxW: 300);
             c.Text(string.Join(" · ", new[] { e.Trainer, e.PlayTime, $"{e.Pokemon} in boxes" }.Where(t => t.Length > 0)), 30, y + 35, 14, p.Muted, maxW: 330);
             c.Text(e.FileTitle, 596, y + 11, 13, p.Muted, Align.Right, maxW: 250);
+            float tagX = 596;
             if (e.Path == open)
-                c.Tag("Open", 596 - c.Measure("Open", 12, true) - 10, y + 34, p.Good, 12);
+            {
+                tagX -= c.Measure("Open", 12, true) + 10;
+                c.Tag("Open", tagX, y + 34, p.Good, 12);
+            }
+            if ((e.Unsupported is not null ? "Not supported" : e.Romhack ? "Romhack" : null) is { } tag)
+            {
+                tagX -= c.Measure(tag, 12, true) + 16;
+                c.Tag(tag, tagX, y + 34, e.Unsupported is not null ? p.Bad : p.Accent, 12);
+            }
         }
         // scroll bar
         if (App.Saves.Count > Visible)
@@ -220,13 +234,47 @@ public static class MainMenu
         var save = app.Mover.Save;
         if (save is null)
             return;
-        app.Menu(save.Entry.GameName,
-        [
+        var items = new List<DialogChoice>
+        {
             new("Trainer: name, ID, money, play time, badges", () => app.Push(new TrainerScreen(app))),
             new("Bag: items", () => app.Push(new BagScreen(app)), save.Sav.Inventory.Pouches.Count > 0),
             new("Pokédex: seen and caught", () => app.Push(new DexScreen(app)), save.Sav.HasPokeDex),
-            new("Close", () => { }),
-        ], cancelIndex: 3);
+            new($"Romhack mode: {(save.Romhack ? "on" : "off")}", () => ToggleRomhack(app, save)),
+        };
+        if (save.Sav is SAV3) // the GBA games: which of them a hack is read as
+            items.Add(new($"Read as: {(app.Cfg.BaseGameFor(save.Path) is { } g ? BaseGameName(g) : "the game PKHeX sees")}", () => NextBaseGame(app, save)));
+        items.Add(new("Close", () => { }));
+        app.Menu(save.Entry.GameName, items, cancelIndex: items.Count - 1);
+    }
+
+    private static void ToggleRomhack(App app, SaveSession save)
+    {
+        save.Romhack = !save.Romhack; // kept in the settings, for this save only
+        app.TrySaveConfig();
+        var i = app.Saves.FindIndex(s => s.Path == save.Path);
+        if (i >= 0)
+            app.Saves[i] = app.Saves[i] with { Romhack = save.Romhack };
+        app.Message(save.Romhack ? "Romhack mode on" : "Romhack mode off", save.Romhack
+            ? "Pokémon going into this save aren't held to the original game's legality check, and its own aren't marked: the hack's encounters, levels and learnsets aren't the game's. Moving one into an original game still checks it there."
+            : "This save's Pokémon are checked as the original game's again.");
+    }
+
+    private static string BaseGameName(string g) => g switch { "RS" => "Ruby/Sapphire", "E" => "Emerald", _ => "FireRed/LeafGreen" };
+
+    /// <summary>For a GBA hack PKHeX takes for the wrong game (its party and trainer data are elsewhere then): the next
+    /// of PKHeX's guess, Ruby/Sapphire, Emerald, FireRed/LeafGreen. Opens the save again, read that way.</summary>
+    private static void NextBaseGame(App app, SaveSession save)
+    {
+        var now = app.Cfg.BaseGameFor(save.Path);
+        int i = now is null ? -1 : Array.IndexOf(BankConfig.BaseGames, now);
+        var next = i + 1 < BankConfig.BaseGames.Length ? BankConfig.BaseGames[i + 1] : null;
+        app.Cfg.SetBaseGame(save.Path, next);
+        app.TrySaveConfig();
+        app.OpenSave(save.Entry, () =>
+        {
+            app.Find<BoxScreen>()?.Refresh();
+            app.ShowToast(next is null ? "Read as the game PKHeX sees in it." : $"Read as {BaseGameName(next)}.");
+        });
     }
 }
 
