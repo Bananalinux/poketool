@@ -7,14 +7,13 @@ public static class Names
 {
     public static void SetLanguage(string lang)
     {
-        lang = lang.ToLowerInvariant() switch
-        {
-            "zh-hans" or "zh-cn" or "zh_cn" => "zh",
-            "zh-hant" or "zh-tw" or "zh_tw" => "zh2",
-            _ => lang,
-        };
         var known = GameLanguage.AllSupportedLanguages;
-        if (!known.Contains(lang))
+        var norm = lang.ToLowerInvariant();
+        if (norm is "zh" or "zh-hans" or "zh-cn" or "zh_cn")
+            lang = known.Contains("zh-Hans") ? "zh-Hans" : known.Contains("zh") ? "zh" : GameLanguage.DefaultLanguage;
+        else if (norm is "zh2" or "zh-hant" or "zh-tw" or "zh_tw")
+            lang = known.Contains("zh-Hant") ? "zh-Hant" : known.Contains("zh2") ? "zh2" : GameLanguage.DefaultLanguage;
+        else if (!known.Contains(lang))
             lang = GameLanguage.DefaultLanguage;
         GameInfo.CurrentLanguage = lang;
         GameInfo.Strings = GameInfo.GetStrings(lang);

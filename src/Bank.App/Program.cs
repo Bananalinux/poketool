@@ -173,7 +173,8 @@ public static class Program
             PadDescription = input.PadDescription;
             Log($"pad: {PadDescription}");
 
-            var fallbacks = FallbackFonts.ToList();
+            var fallbacks = new List<string> { Path.Combine(assets, "fonts", "fusion-pixel-12px-proportional-zh_hans.ttf") };
+            fallbacks.AddRange(FallbackFonts);
             using var regular = new Font(renderer, Path.Combine(assets, "fonts", "PixelifySans-Regular.ttf"), fallbacks);
             using var medium = new Font(renderer, Path.Combine(assets, "fonts", "PixelifySans-Medium.ttf"), fallbacks);
             using var sprites = new Pictures(renderer, Path.Combine(assets, "sprites"));

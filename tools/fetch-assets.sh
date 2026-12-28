@@ -12,7 +12,7 @@ PKHEX_TAG=26.08.26          # the PKHeX.Core version in src/Bank.Core/Bank.Core.
 FONTS=${BANK_FONTS:-$HERE/tools/fonts}
 
 mkdir -p "$OUT/fonts" "$OUT/sprites"
-for f in PixelifySans-Regular.ttf PixelifySans-Medium.ttf OFL.txt; do
+for f in PixelifySans-Regular.ttf PixelifySans-Medium.ttf fusion-pixel-12px-proportional-zh_hans.ttf OFL.txt; do
     if [ -f "$FONTS/$f" ]; then
         cp "$FONTS/$f" "$OUT/fonts/$f"
     elif [ ! -f "$OUT/fonts/$f" ]; then
