@@ -52,7 +52,7 @@ public static class Views
     {
         var p = c.P;
         var col = VerdictColor(p, v);
-        string label = v is null ? "Checking" : !v.Analysed ? "Unknown" : v.Valid ? "Legal" : "Not legal";
+        string label = v is null ? "检测中" : !v.Analysed ? "未知" : v.Valid ? "合法" : "不合法";
         float w = c.Measure(label, size, true) + 34;
         c.Box(x, y, w, size + 11, col, col, 1);
         var ink = p.IsDark ? Color.Hex(0x0b1016) : Color.Hex(0xffffff);
@@ -92,7 +92,7 @@ public static class Views
         if (s.IsShiny)
             c.Icon(Icons.Star, ix, y + 8, 2.5f, Color.Hex(0xffc93c));
         y += 38;
-        var line2 = s.IsEgg ? "Egg" : (s.IsNicknamed ? $"{s.SpeciesName}   " : "") + $"Lv {s.Level}";
+        var line2 = s.IsEgg ? "蛋" : (s.IsNicknamed ? $"{s.SpeciesName}   " : "") + $"Lv.{s.Level}";
         float lw = c.Text(line2, x, y, 19, p.Ink);
         c.Tag(s.Format, x + lw + 12, y, p.Accent);
         y += 30;
@@ -105,9 +105,9 @@ public static class Views
                 y += 25;
             }
         }
-        c.Text(s.Item.Length > 0 ? $"Holds {s.Item}" : "No held item", x, y, 17, s.Item.Length > 0 ? p.Ink : p.Muted, maxW: 382);
+        c.Text(s.Item.Length > 0 ? $"携带 {s.Item}" : "未携带道具", x, y, 17, s.Item.Length > 0 ? p.Ink : p.Muted, maxW: 382);
         y += 25;
-        c.Text($"OT {s.OT}   ID {s.TrainerId}", x, y, 17, p.Ink, maxW: 382);
+        c.Text($"初训家 {s.OT}   ID {s.TrainerId}", x, y, 17, p.Ink, maxW: 382);
         y += 25;
         var origin = s.Met.Length > 0 ? $"{s.Origin} · {s.Met}" : s.Origin;
         c.Text(origin, x, y, 15, p.Muted, maxW: 382);
@@ -118,9 +118,9 @@ public static class Views
         // legality
         c.Fill(16, 246, 608, 2, p.Rule);
         float bw = Badge(c, v, 16, 256);
-        string verdictText = v is null ? "PKHeX is checking this Pokémon..." : v.Valid ? "Passes PKHeX's legality checks." : v.Headline;
+        string verdictText = v is null ? "PKHeX 正在检测这只宝可梦..." : v.Valid ? "已通过 PKHeX 合法性检测。" : v.Headline;
         c.Text(verdictText, 16 + bw + 12, 259, 15, v is { Valid: false } ? p.Bad : p.Muted, maxW: 608 - bw - 12 - 90);
-        c.Text("X: report", 624, 259, 14, p.Muted, Align.Right);
+        c.Text("X 报告", 624, 259, 14, p.Muted, Align.Right);
 
         // moves
         for (int i = 0; i < 4; i++)
@@ -139,12 +139,12 @@ public static class Views
     private static void StatTable(Canvas c, MonSummary s, byte format, float x, float y)
     {
         var p = c.P;
-        string[] heads = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
+        string[] heads = ["HP", "攻击", "防御", "特攻", "特防", "速度"];
         float labelW = 70, colW = (608 - labelW) / 6;
         for (int i = 0; i < 6; i++)
             c.Text(heads[i], x + labelW + colW * i + colW / 2, y, 14, p.Muted, Align.Center, bold: true);
-        string ivLabel = format <= 2 ? "DV" : "IV", evLabel = format <= 2 ? "Stat Exp" : "EV";
-        var rows = new (string Label, int[] Values)[] { (ivLabel, s.IVs), (evLabel, s.EVs), ("Stat", s.Stats) };
+        string ivLabel = format <= 2 ? "个体值" : "个体值", evLabel = format <= 2 ? "基础点数" : "努力值";
+        var rows = new (string Label, int[] Values)[] { (ivLabel, s.IVs), (evLabel, s.EVs), ("能力值", s.Stats) };
         for (int r = 0; r < rows.Length; r++)
         {
             float ry = y + 20 + r * 24;
@@ -162,15 +162,15 @@ public static class Views
 
     /// <summary>PKHeX's legality report for <paramref name="pk"/>, from line <paramref name="scroll"/>; returns the scroll
     /// kept within the report.</summary>
-    public static int Report(Canvas c, PKM pk, LegalityVerdict? v, int scroll, string scrollHint = "Up/Down to scroll")
+    public static int Report(Canvas c, PKM pk, LegalityVerdict? v, int scroll, string scrollHint = "上下滚动")
     {
         var p = c.P;
         var s = MonSummary.From(pk);
         c.Fill(0, 42, Canvas.W, 50, p.Body);
         c.Mon(pk, 12, 44, 60, 46, 1);
-        c.Text($"{s.Title}  Lv {s.Level}", 80, 50, 20, p.Ink, bold: true, maxW: 360);
+        c.Text($"{s.Title}  Lv.{s.Level}", 80, 50, 20, p.Ink, bold: true, maxW: 360);
         Views.Badge(c, v, 620 - 130, 52);
-        var text = v is null ? "Checking..." : v.Report;
+        var text = v is null ? "检测中..." : v.Report;
         var lines = c.Wrap(text, 15, 600);
         int visible = 17;
         scroll = Math.Clamp(scroll, 0, Math.Max(0, lines.Count - visible));
@@ -182,7 +182,7 @@ public static class Views
             c.Text(line, 20, 100 + i * 21, 15, col);
         }
         if (lines.Count > visible)
-            c.Text($"{scrollHint}  ({scroll + 1}-{Math.Min(lines.Count, scroll + visible)} of {lines.Count})", 620, 458, 13, p.Muted, Align.Right);
+            c.Text($"{scrollHint}  (第 {scroll + 1}-{Math.Min(lines.Count, scroll + visible)} / {lines.Count} 行)", 620, 458, 13, p.Muted, Align.Right);
         return scroll;
     }
 
@@ -195,12 +195,12 @@ public static class Views
         c.Text(heading, x + 14, y + 9, 16, p.Ink, bold: true, maxW: w - 28 - (accepted ? 90 : 0));
         if (accepted)
         {
-            float tw = c.Measure("Accepted", 13, true) + 10;
-            c.Tag("Accepted", x + w - 14 - tw, y + 9, p.Good, 13, filled: true);
+            float tw = c.Measure("已接受", 13, true) + 10;
+            c.Tag("已接受", x + w - 14 - tw, y + 9, p.Good, 13, filled: true);
         }
         if (o is null)
         {
-            c.Text("Nothing offered yet", x + w / 2, y + h / 2 - 10, 17, p.Muted, Align.Center);
+            c.Text("尚未选择宝可梦", x + w / 2, y + h / 2 - 10, 17, p.Muted, Align.Center);
             return;
         }
         var s = o.Summary;
@@ -212,16 +212,16 @@ public static class Views
         if (s.IsShiny)
             c.Icon(Icons.Star, x + w - 34, ty + 4, 2.5f, Color.Hex(0xffc93c));
         ty += 30;
-        c.Text($"{(s.IsNicknamed ? s.SpeciesName + "  " : "")}Lv {s.Level}", x + 14, ty, 16, p.Ink, maxW: w - 80);
+        c.Text($"{(s.IsNicknamed ? s.SpeciesName + "  " : "")}Lv.{s.Level}", x + 14, ty, 16, p.Ink, maxW: w - 80);
         c.Tag(s.Format, x + w - 14 - c.Measure(s.Format, 13, true) - 10, ty, p.Accent);
         ty += 26;
-        c.Text($"OT {s.OT} ({s.TrainerId})", x + 14, ty, 15, p.Muted, maxW: w - 28);
+        c.Text($"初训家 {s.OT} ({s.TrainerId})", x + 14, ty, 15, p.Muted, maxW: w - 28);
         ty += 21;
         c.Text(s.Origin, x + 14, ty, 15, p.Muted, maxW: w - 28);
         ty += 21;
         if (s.Item.Length > 0)
         {
-            c.Text($"Holds {s.Item}", x + 14, ty, 15, p.Muted, maxW: w - 28);
+            c.Text($"携带 {s.Item}", x + 14, ty, 15, p.Muted, maxW: w - 28);
         }
         ty += 26;
         Badge(c, v, x + 14, ty, 14);
@@ -241,15 +241,15 @@ public static class Views
         c.Text(e.GameName, 36, 72, 30, p.Ink, bold: true, maxW: 570);
         c.Text(e.FileTitle, 36, 112, 15, p.Muted, maxW: 570);
         float y = 150;
-        Row("Trainer", $"{e.Trainer}   (ID {e.TrainerId})");
-        Row("Play time", e.PlayTime);
-        Row("In boxes", $"{e.Pokemon} Pokémon in {e.BoxCount} boxes");
-        Row("Generation", $"{e.Generation}");
-        Row("Saved", e.Modified.ToLocalTime().ToString("yyyy-MM-dd  HH:mm"));
-        Row("File", Path.GetFileName(e.Path) + "  in " + e.Folder);
+        Row("训练家", $"{e.Trainer}   (ID {e.TrainerId})");
+        Row("游玩时间", e.PlayTime);
+        Row("箱子", $"{e.BoxCount} 个箱子共 {e.Pokemon} 只宝可梦");
+        Row("世代", $"第 {e.Generation} 世代");
+        Row("保存时间", e.Modified.ToLocalTime().ToString("yyyy-MM-dd  HH:mm"));
+        Row("文件", Path.GetFileName(e.Path) + "  位于 " + e.Folder);
         if (party is { Count: > 0 })
         {
-            c.Text("Party", 36, y + 8, 16, p.Muted);
+            c.Text("队伍", 36, y + 8, 16, p.Muted);
             for (int i = 0; i < party.Count; i++)
                 c.Mon(party[i], 130 + i * 80, y, 76, 64, maxScale: 1);
         }

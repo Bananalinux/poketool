@@ -14,7 +14,7 @@ public sealed class LoadingScreen(App app) : Screen(app)
         if (_started)
             return;
         _started = true;
-        App.Run("Opening the bank...", () =>
+        App.Run("正在打开银行...", () =>
         {
             App.Load();
             return SaveScanner.Scan(App.Cfg, App.Log);
@@ -25,7 +25,7 @@ public sealed class LoadingScreen(App app) : Screen(app)
             var last = saves.FirstOrDefault(s => s.Path == App.Cfg.LastSave);
             if (last is not null)
                 App.OpenSave(last, () => App.Find<BoxScreen>()?.Refresh());
-        }, ex => App.Message("The bank can't open", ex.Message, () => App.QuitRequested = true));
+        }, ex => App.Message("无法打开银行", ex.Message, () => App.QuitRequested = true));
     }
 
     public override void Handle(InputEvent e)
@@ -40,8 +40,8 @@ public sealed class LoadingScreen(App app) : Screen(app)
         c.Fill(0, 0, Canvas.W, Canvas.H, p.Bg);
         c.Fill(220, 170, 24, 24, p.Red);
         c.Text("Poketool", 256, 160, 40, p.Ink, bold: true);
-        c.Text("Bank · Editor · Trade", 256, 206, 24, p.Muted);
-        c.Text("Pokémon storage, save editing, legality checks and trading", 320, 300, 16, p.Muted, Align.Center);
+        c.Text("银行 · 编辑 · 交换", 256, 206, 24, p.Muted);
+        c.Text("宝可梦银行、存档编辑、合法性检查与联机交换", 320, 300, 16, p.Muted, Align.Center);
     }
 
     public override void DrawBottom(Canvas c) { }
@@ -79,7 +79,7 @@ public sealed class SavePickerScreen(App app) : Screen(app)
         {
             App.Pop();
             App.Find<BoxScreen>()?.Refresh();
-            App.ShowToast($"{e.GameName} ({e.Trainer}) is open on the left.");
+            App.ShowToast($"已在左侧打开 {e.GameName}（{e.Trainer}）。");
         });
     }
 
@@ -140,14 +140,13 @@ public sealed class SavePickerScreen(App app) : Screen(app)
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, "Game saves");
+        Views.Header(c, App, "游戏存档");
         var p = c.P;
         if (App.Saves.Count == 0)
         {
-            c.Text(App.SavesScanned ? "No game saves found" : "Looking for game saves...", 320, 140, 26, p.Ink, Align.Center, bold: true);
-            c.Paragraph("Saves are looked for in " + string.Join(", ", App.Cfg.SaveFolders) +
-                        " and its folders: DraStic's .dsv next to the DS game, .sav from melonDS and the GBA emulators, " +
-                        ".srm from RetroArch. Play a game until it has saved once, then look again (X).", 70, 200, 500, 17, p.Muted);
+            c.Text(App.SavesScanned ? "未找到游戏存档" : "正在搜索游戏存档...", 320, 140, 26, p.Ink, Align.Center, bold: true);
+            c.Paragraph("搜索目录：" + string.Join("、", App.Cfg.SaveFolders) +
+                        " 及其子目录，支持 DraStic 的 .dsv、melonDS 与 GBA 模拟器的 .sav，以及 RetroArch 的 .srm。请先在游戏中存档一次，然后按 X 重新搜索。", 70, 200, 500, 17, p.Muted);
             return;
         }
         Views.SaveDetails(c, App, App.Saves[Math.Clamp(_sel, 0, App.Saves.Count - 1)], null);
@@ -158,8 +157,8 @@ public sealed class SavePickerScreen(App app) : Screen(app)
         var p = c.P;
         _touch.Clear();
         c.Fill(0, 0, Canvas.W, 44, p.Band);
-        c.Text("Choose a game", 16, 11, 20, p.Ink, bold: true);
-        c.Text($"{App.Saves.Count} found", 624, 13, 16, p.Muted, Align.Right);
+        c.Text("选择游戏", 16, 11, 20, p.Ink, bold: true);
+        c.Text($"找到 {App.Saves.Count} 个", 624, 13, 16, p.Muted, Align.Right);
         var open = App.Mover?.Save?.Path;
         for (int i = 0; i < Visible && _scroll + i < App.Saves.Count; i++)
         {
@@ -170,10 +169,10 @@ public sealed class SavePickerScreen(App app) : Screen(app)
             c.Box(8, y + 2, 600, RowH - 6, sel ? p.Band : p.Body, sel ? p.Edge : p.Rule, 2);
             c.Fill(10, y + 4, 8, RowH - 10, Views.GameColor(e.Version));
             c.Text(e.GameName, 30, y + 9, 19, p.Ink, bold: true, maxW: 300);
-            c.Text(string.Join(" · ", new[] { e.Trainer, e.PlayTime, $"{e.Pokemon} in boxes" }.Where(t => t.Length > 0)), 30, y + 35, 14, p.Muted, maxW: 330);
+            c.Text(string.Join(" · ", new[] { e.Trainer, e.PlayTime, $"箱中 {e.Pokemon} 只" }.Where(t => t.Length > 0)), 30, y + 35, 14, p.Muted, maxW: 330);
             c.Text(e.FileTitle, 596, y + 11, 13, p.Muted, Align.Right, maxW: 250);
             if (e.Path == open)
-                c.Tag("Open", 596 - c.Measure("Open", 12, true) - 10, y + 34, p.Good, 12);
+                c.Tag("已打开", 596 - c.Measure("已打开", 12, true) - 10, y + 34, p.Good, 12);
         }
         // scroll bar
         if (App.Saves.Count > Visible)
@@ -183,12 +182,12 @@ public sealed class SavePickerScreen(App app) : Screen(app)
             c.Fill(618, ListY, 8, h, p.Chip);
             c.Fill(618, ty, 8, th, p.Line);
         }
-        _touch.Add((c.Button("Look again", 8, 392, 196, 40, false, size: 16), () => App.ScanSaves(() => _sel = 0)));
-        _touch.Add((c.Button("Back", 214, 392, 120, 40, false, size: 16), App.Pop));
+        _touch.Add((c.Button("重新搜索", 8, 392, 196, 40, false, size: 16), () => App.ScanSaves(() => _sel = 0)));
+        _touch.Add((c.Button("返回", 214, 392, 120, 40, false, size: 16), App.Pop));
         float x = 8;
-        x += c.Hint("A", "Open", x, 446);
-        x += c.Hint("B", "Back", x, 446);
-        c.Hint("X", "Look again", x, 446);
+        x += c.Hint("A", "打开", x, 446);
+        x += c.Hint("B", "返回", x, 446);
+        c.Hint("X", "重新搜索", x, 446);
     }
 }
 
@@ -196,21 +195,21 @@ public static class MainMenu
 {
     public static void Show(App app)
     {
-        app.Menu("Menu",
+        app.Menu("菜单",
         [
-            new("Choose a game save", () => app.Push(new SavePickerScreen(app)), app.Trade is null),
-            new("Edit the game: trainer, bag, Pokédex", () => SaveEditMenu(app), app.Trade is null && app.Mover.Save is not null),
-            new("Trade with another handheld", () => app.Push(new TradeMenuScreen(app)), app.Trade is null),
-            new("Import files from the import folder", () =>
+            new("选择游戏存档", () => app.Push(new SavePickerScreen(app)), app.Trade is null),
+            new("编辑存档：训练家、背包、图鉴", () => SaveEditMenu(app), app.Trade is null && app.Mover.Save is not null),
+            new("与其他掌机交换", () => app.Push(new TradeMenuScreen(app)), app.Trade is null),
+            new("从 import 文件夹导入文件", () =>
             {
                 var notes = app.Bank.ImportDropped(app.History);
                 app.Find<BoxScreen>()?.Refresh();
-                app.Message("Import", notes.Count == 0 ? $"Nothing to import. Put PKHeX files (.pk1 to .pk9) in {app.Cfg.ImportFolder}." : string.Join("\n", notes.Take(8)));
+                app.Message("导入", notes.Count == 0 ? $"没有可导入的文件。请将 PKHeX 文件（.pk1 至 .pk9）放入 {app.Cfg.ImportFolder}。" : string.Join("\n", notes.Take(8)));
             }),
-            new("Settings", () => app.Push(new SettingsScreen(app))),
-            new("About", () => app.Push(new AboutScreen(app))),
-            new("Quit", () => app.QuitRequested = true),
-            new("Close", () => { }),
+            new("设置", () => app.Push(new SettingsScreen(app))),
+            new("关于", () => app.Push(new AboutScreen(app))),
+            new("退出", () => app.QuitRequested = true),
+            new("关闭", () => { }),
         ], cancelIndex: 7);
     }
 
@@ -222,10 +221,10 @@ public static class MainMenu
             return;
         app.Menu(save.Entry.GameName,
         [
-            new("Trainer: name, ID, money, play time, badges", () => app.Push(new TrainerScreen(app))),
-            new("Bag: items", () => app.Push(new BagScreen(app)), save.Sav.Inventory.Pouches.Count > 0),
-            new("Pokédex: seen and caught", () => app.Push(new DexScreen(app)), save.Sav.HasPokeDex),
-            new("Close", () => { }),
+            new("训练家：名字、ID、金钱、时长、徽章", () => app.Push(new TrainerScreen(app))),
+            new("背包：道具", () => app.Push(new BagScreen(app)), save.Sav.Inventory.Pouches.Count > 0),
+            new("图鉴：见过与捕获", () => app.Push(new DexScreen(app)), save.Sav.HasPokeDex),
+            new("关闭", () => { }),
         ], cancelIndex: 3);
     }
 }
@@ -244,39 +243,39 @@ public sealed class SettingsScreen(App app) : Screen(app)
             var c = App.Cfg;
             return
             [
-                ("Colours", c.Palette switch { "dark" => "Dark", "light" => "Light", _ => "Follow the menu" },
-                    "Follow the menu: light with ROCKNIXDS Pixel light, dark otherwise.",
+                ("配色主题", c.Palette switch { "dark" => "深色", "light" => "浅色", _ => "跟随系统菜单" },
+                    "跟随系统菜单：使用 ROCKNIXDS Pixel 浅色主题时为浅色，其余情况为深色。",
                     () =>
                     {
                         c.Palette = c.Palette switch { "auto" => "dark", "dark" => "light", _ => "auto" };
                         App.ApplyPalette();
                     }),
-                ("Trade evolutions", c.TradeEvolutions ? "On" : "Off",
-                    "Kadabra, Machoke, Graveler, Haunter, the held-item ones and Karrablast with Shelmet evolve when they arrive in a trade, as in the games. An Everstone stops it.",
+                ("通信进化", c.TradeEvolutions ? "开启" : "关闭",
+                    "勇基拉、豪力、隆隆石、鬼斯通、携带道具通信进化以及盖盖虫与小嘴蜗在交换到达时会按游戏规则进化。携带不变之石可阻止进化。",
                     () => c.TradeEvolutions = !c.TradeEvolutions),
-                ("Pokémon that fail the check, into games", c.BlockIllegalIntoSaves ? "Never" : "Ask first",
-                    "Putting a Pokémon that fails PKHeX's legality check into a game: ask first, or never allow it. Taking Pokémon out of games is always allowed.",
+                ("不合法宝可梦写入存档", c.BlockIllegalIntoSaves ? "禁止" : "先询问",
+                    "将未通过 PKHeX 合法性检查的宝可梦放入游戏存档时：先询问或始终禁止。从存档移出宝可梦始终允许。",
                     () => c.BlockIllegalIntoSaves = !c.BlockIllegalIntoSaves),
-                ("Trading for Pokémon that fail the check", c.BlockIllegalTrades ? "Never" : "Ask first",
-                    "Accepting a partner's Pokémon that fails the legality check: ask first, or never allow it.",
+                ("交换不合法宝可梦", c.BlockIllegalTrades ? "禁止" : "先询问",
+                    "接受对方未通过合法性检查的宝可梦时：先询问或始终禁止。",
                     () => c.BlockIllegalTrades = !c.BlockIllegalTrades),
-                ("Your name in trades", c.EffectiveTrainerName,
-                    "What trade partners see, in their room list and on their screen.",
-                    () => App.Push(new KeyboardScreen(App, "Your name in trades", KeyboardScreen.Kind.Text, c.EffectiveTrainerName, 16, name =>
+                ("交换时显示的名字", c.EffectiveTrainerName,
+                    "对方在房间列表和交换界面中看到的名字。",
+                    () => App.Push(new KeyboardScreen(App, "交换时显示的名字", KeyboardScreen.Kind.Text, c.EffectiveTrainerName, 16, name =>
                     {
                         c.TrainerName = name;
                         App.TrySaveConfig();
                     }))),
-                ("Names of species, moves and items", c.Language,
-                    "The language of PKHeX's names: en, ja, fr, it, de, es, ko, zh-Hans, zh-Hant.",
+                ("宝可梦、招式与道具语言", c.Language,
+                    "PKHeX 名称语言：en, ja, fr, it, de, es, ko, zh-Hans, zh-Hant。",
                     () =>
                     {
                         var i = Array.IndexOf(Languages, c.Language);
                         c.Language = Languages[(i + 1) % Languages.Length];
                         Names.SetLanguage(c.Language);
                     }),
-                ("Swap A and B", c.SwapAB ? "On" : "Off",
-                    "For pads labelled the other way round. Takes effect at the next start.",
+                ("互换 A 与 B 键", c.SwapAB ? "开启" : "关闭",
+                    "适用于按键布局相反的手柄。下次启动时生效。",
                     () => c.SwapAB = !c.SwapAB),
             ];
         }
@@ -317,13 +316,13 @@ public sealed class SettingsScreen(App app) : Screen(app)
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, "Settings");
+        Views.Header(c, App, "设置");
         var p = c.P;
         var item = Items[_sel];
         c.Text(item.Label, 32, 80, 24, p.Ink, bold: true, maxW: 576);
         c.Text(item.Value, 32, 120, 20, p.Accent, maxW: 576);
         c.Paragraph(item.Help, 32, 170, 576, 17, p.Muted);
-        c.Paragraph($"Settings file: {App.Cfg.ConfigPath}", 32, 400, 576, 14, p.Muted);
+        c.Paragraph($"配置文件：{App.Cfg.ConfigPath}", 32, 400, 576, 14, p.Muted);
     }
 
     public override void DrawBottom(Canvas c)
@@ -341,8 +340,8 @@ public sealed class SettingsScreen(App app) : Screen(app)
             _rows.Add(new RectF(8, y, 624, 50));
         }
         float x = 8;
-        x += c.Hint("A", "Change", x, 446);
-        c.Hint("B", "Back", x, 446);
+        x += c.Hint("A", "更改", x, 446);
+        c.Hint("B", "返回", x, 446);
     }
 }
 
@@ -358,17 +357,17 @@ public sealed class AboutScreen(App app) : Screen(app)
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, "About");
+        Views.Header(c, App, "关于");
         var p = c.P;
         c.Text("Poketool", 32, 64, 28, p.Ink, bold: true);
-        c.Text($"Version {typeof(App).Assembly.GetName().Version?.ToString(3)}", 32, 104, 18, p.Muted);
+        c.Text($"版本 {typeof(App).Assembly.GetName().Version?.ToString(3)}", 32, 104, 18, p.Muted);
         float y = 150;
         Line("PKHeX.Core", typeof(PKM).Assembly.GetName().Version?.ToString(3) ?? "?");
         Line("SDL", $"{Sdl.Version} ({Sdl.VideoDriver})");
-        Line("Pad", Program.PadDescription);
-        Line("Bank", $"{App.Bank.Count} Pokémon, {App.Bank.BoxCount} boxes");
-        Line("Data", App.Cfg.DataFolder);
-        Line("Network", string.Join(", ", Network.LocalAddresses().DefaultIfEmpty("not connected")));
+        Line("手柄", Program.PadDescription);
+        Line("银行", $"{App.Bank.Count} 只宝可梦，{App.Bank.BoxCount} 个箱子");
+        Line("数据目录", App.Cfg.DataFolder);
+        Line("网络", string.Join(", ", Network.LocalAddresses().DefaultIfEmpty("未连接")));
 
         void Line(string label, string value)
         {
@@ -382,16 +381,11 @@ public sealed class AboutScreen(App app) : Screen(app)
     {
         var p = c.P;
         c.Paragraph(
-            "Save reading and writing, the conversions between generations and the legality checks are PKHeX.Core " +
-            "by Kaphotics and the PKHeX contributors (GPL-3.0), which makes this app GPL-3.0 too. The Pokémon box sprites " +
-            "come with PKHeX. Font: Pixelify Sans (SIL Open Font License).\n\n" +
-            "ROCKNIXDS does not support piracy: use only games you dumped from cartridges you own. Pokémon, Nintendo and the " +
-            "other names are trademarks of their owners; this fan project isn't affiliated with them. The terms of use " +
-            "are in LEGAL.md in the ROCKNIXDS repository.\n\n" +
-            "Saves are backed up the first time they change in a session (the backups folder in the data folder), and every " +
-            "move, edit, import and trade is written to history.log there. Poketool was ROCKNIXDS Bank & Trade.",
+            "存档读写、跨世代转换与合法性检查由 Kaphotics 及 PKHeX 贡献者的 PKHeX.Core（GPL-3.0）提供，本应用同样采用 GPL-3.0 协议。宝可梦箱子图标来自 PKHeX。字体：Pixelify Sans（SIL Open Font License）。\n\n" +
+            "ROCKNIXDS 不支持盗版：请仅使用从自有正版卡带提取的游戏。Pokémon、Nintendo 等名称为各自所有者的商标；本同人项目与官方无关。使用条款见 ROCKNIXDS 仓库中的 LEGAL.md。\n\n" +
+            "每次会话中首次修改存档时会自动备份（位于数据目录的 backups 文件夹），所有移动、编辑、导入与交换操作均会记录到 history.log。Poketool 原名 ROCKNIXDS Bank & Trade。",
             24, 24, 592, 16, p.Ink);
-        c.Hint("B", "Back", 8, 446);
+        c.Hint("B", "返回", 8, 446);
     }
 }
 
@@ -504,7 +498,7 @@ public sealed class KeyboardScreen : Screen
         var t = _text.Trim();
         if (_kind == Kind.Code && !ShareCode.IsComplete(t))
         {
-            App.ShowToast($"The code has {ShareCode.Length} characters.", true);
+            App.ShowToast($"房间码共有 {ShareCode.Length} 位。", true);
             return;
         }
         if (t.Length == 0)
@@ -568,10 +562,10 @@ public sealed class KeyboardScreen : Screen
             c.Fill(320 + w / 2 + 4, 170, 4, 48, p.Edge);
         string hint = _kind switch
         {
-            Kind.Code => "The code the host shows: 6 letters and digits.",
-            Kind.Address => "The host's address, like 192.168.1.23 (a port after a colon if it isn't the usual one).",
-            Kind.Number => "A number. START or OK takes it; B deletes a digit, and with none left goes back.",
-            _ => $"Up to {_max} characters.",
+            Kind.Code => "房主显示的 6 位字母与数字房间码。",
+            Kind.Address => "房主地址，例如 192.168.1.23（非默认端口请在冒号后输入端口号）。",
+            Kind.Number => "输入数字。按 START 或确定提交；按 B 删除一位，为空时返回。",
+            _ => $"最多 {_max} 个字符。",
         };
         c.Paragraph(hint, 60, 270, 520, 17, p.Muted);
     }
@@ -594,15 +588,15 @@ public sealed class KeyboardScreen : Screen
                 bool sel = r == _row && k == _col;
                 var key = keys[k];
                 c.Box(x, y, kw, h, sel ? p.Band : p.KeyBg, sel ? p.Edge : p.Rule, 2);
-                var label = key == "Shift" ? (_lower ? "ABC" : "abc") : key;
+                var label = key switch { "Shift" => _lower ? "ABC" : "abc", "Del" => "退格", "Space" => "空格", "OK" => "确定", _ => key };
                 c.Text(label, x + kw / 2, y + h / 2 - 13, key.Length > 1 ? 20 : 26, key == "OK" ? p.Good : p.KeyInk, Align.Center, bold: true);
                 _hit.Add((new RectF(x, y, kw, h), key));
             }
         }
         float hx = 8;
-        hx += c.Hint("A", "Type", hx, 446);
-        hx += c.Hint("B", "Delete", hx, 446);
-        c.Hint("START", "OK", hx, 446);
+        hx += c.Hint("A", "输入", hx, 446);
+        hx += c.Hint("B", "删除", hx, 446);
+        c.Hint("START", "确定", hx, 446);
     }
 }
 
@@ -613,10 +607,10 @@ public sealed class TradeMenuScreen(App app) : Screen(app)
 
     private static readonly (string Label, string Sub)[] Items =
     [
-        ("Open a lobby", "List a Pokémon and what you want for it"),
-        ("Open a private room", "Show an address and a code for your partner"),
-        ("Join a lobby or room", "See what's on offer on this network"),
-        ("Back", ""),
+        ("开设大厅", "展示你提供的宝可梦与想要换取的宝可梦"),
+        ("开设私密房间", "显示地址和房间码，供对方加入"),
+        ("加入大厅或房间", "查看当前局域网中开放的交换"),
+        ("返回", ""),
     ];
 
     private void Choose(int i)
@@ -661,18 +655,15 @@ public sealed class TradeMenuScreen(App app) : Screen(app)
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, "Trade");
+        Views.Header(c, App, "交换");
         var p = c.P;
-        c.Text("Trade with another handheld", 32, 64, 26, p.Ink, bold: true);
-        c.Paragraph("Both handhelds on the same Wi-Fi. Open a lobby to list a Pokémon and the one you want for it: everyone " +
-                    "here sees it in their list. Or open a private room and give your partner its code. Each side offers a " +
-                    "Pokémon, both are checked with PKHeX, and the trade happens when both accept. What you receive goes " +
-                    "into your bank.", 32, 110, 576, 17, p.Muted);
+        c.Text("与其他掌机交换", 32, 64, 26, p.Ink, bold: true);
+        c.Paragraph("两台掌机需连接同一 Wi-Fi。开设大厅可展示你提供的宝可梦及想要的宝可梦，局域网内所有人都能在列表中看到；也可开设私密房间并将房间码告诉对方。双方各提供一只宝可梦，经 PKHeX 检查后双方同意即可成交，收到的宝可梦将存入银行。", 32, 110, 576, 17, p.Muted);
         var ips = Network.LocalAddresses();
-        c.Text("This handheld", 32, 330, 16, p.Muted);
+        c.Text("本机", 32, 330, 16, p.Muted);
         c.Text(App.Cfg.EffectiveTrainerName, 180, 330, 17, p.Ink, maxW: 420);
-        c.Text("Address", 32, 360, 16, p.Muted);
-        c.Text(ips.Count > 0 ? string.Join(", ", ips) : "No network. Connect to Wi-Fi first (ROCKNIX's network settings).", 180, 360, 17,
+        c.Text("地址", 32, 360, 16, p.Muted);
+        c.Text(ips.Count > 0 ? string.Join(", ", ips) : "无网络，请先在 ROCKNIX 网络设置中连接 Wi-Fi。", 180, 360, 17,
             ips.Count > 0 ? p.Ink : p.Bad, maxW: 420);
     }
 
@@ -745,7 +736,7 @@ public sealed class TradeHostScreen(App app) : Screen(app)
             App.Trade = new TradeController(App, session);
             _host = null;
             App.PopToRoot();
-            App.ShowToast("Connected. Pick a Pokémon to offer with A.");
+            App.ShowToast("已连接。按 A 选择要提供的宝可梦。");
         }
     }
 
@@ -769,17 +760,17 @@ public sealed class TradeHostScreen(App app) : Screen(app)
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, "Trade room open", $"ID {App.Identity.Id}");
+        Views.Header(c, App, "交换房间已开启", $"ID {App.Identity.Id}");
         var p = c.P;
         if (_host is null)
             return;
-        c.Text("Code", 320, 62, 18, p.Muted, Align.Center);
+        c.Text("房间码", 320, 62, 18, p.Muted, Align.Center);
         c.Text(ShareCode.Pretty(_host.Code), 320, 86, 72, p.Ink, Align.Center, bold: true);
         var ips = Network.LocalAddresses();
-        c.Text("Address", 320, 196, 18, p.Muted, Align.Center);
+        c.Text("地址", 320, 196, 18, p.Muted, Align.Center);
         if (ips.Count == 0)
         {
-            c.Text("No network: connect to Wi-Fi first", 320, 222, 24, p.Bad, Align.Center);
+            c.Text("无网络：请先连接 Wi-Fi", 320, 222, 24, p.Bad, Align.Center);
         }
         else
         {
@@ -802,17 +793,15 @@ public sealed class TradeHostScreen(App app) : Screen(app)
     {
         var p = c.P;
         _hit.Clear();
-        c.Paragraph("On the other handheld: Trade > Join a trade room. This room shows up in its list; pick it and type the code. " +
-                    "Not in the list (another network, a VPN)? Type the address instead.", 32, 32, 576, 18, p.Ink);
-        c.Paragraph("Only someone with the code can connect, and the code can't be worked out from the network traffic. " +
-                    $"An address that tries {TradeHost.MaxWrongPerAddress} wrong codes is shut out, and after {TradeHost.MaxWrongPerCode} " +
-                    $"wrong codes in all the code changes by itself. Your handheld's ID, which your partner sees next to your name: " +
-                    $"{App.Identity.Id}.", 32, 170, 576, 15, p.Muted);
-        _hit.Add((c.Button("New code", 32, 330, 270, 56, false), NewCode));
-        _hit.Add((c.Button("Close the room", 338, 330, 270, 56, false), App.Pop));
+        c.Paragraph("在另一台掌机上进入：交换 > 加入大厅或房间，在列表中选择本房间并输入房间码。若不在列表中（跨网段或 VPN），请手动输入地址。", 32, 32, 576, 18, p.Ink);
+        c.Paragraph("只有持有房间码的设备才能连接，且无法从网络流量中推算房间码。" +
+                    $"同一地址输错 {TradeHost.MaxWrongPerAddress} 次将被封禁，累计输错 {TradeHost.MaxWrongPerCode} 次后房间码会自动更换。" +
+                    $"对方在你的名字旁看到的本机 ID：{App.Identity.Id}。", 32, 170, 576, 15, p.Muted);
+        _hit.Add((c.Button("更换房间码", 32, 330, 270, 56, false), NewCode));
+        _hit.Add((c.Button("关闭房间", 338, 330, 270, 56, false), App.Pop));
         float x = 8;
-        x += c.Hint("X", "New code", x, 446);
-        c.Hint("B", "Close", x, 446);
+        x += c.Hint("X", "换码", x, 446);
+        c.Hint("B", "关闭", x, 446);
     }
 }
 
@@ -877,18 +866,18 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
                     AskCode(r.Address, r.Port, r.Name, r.Lobby, r.Key);
             }
             var warning = r.Imitated
-                ? $"Two handhelds on this network announce {r.Name} with the same ID: one of them is copying the other. Joining checks which one is real, so a copy can't get in your way; go ahead only if you expected this room."
+                ? $"局域网内有两台掌机以相同 ID 广播 {r.Name}：其中一台在冒充另一台。连接时会校验真伪，仅在确认无误时继续。"
                 : App.Trainers.TrustOf(r.Key, r.Name) == Trust.Impostor
-                    ? $"You traded with a handheld called {r.Name} before, and this isn't it (its ID is {r.Id}). It may be someone using the same name."
+                    ? $"你曾与名为 {r.Name} 的掌机交换过，但当前这台并非同一设备（ID 为 {r.Id}），可能是同名用户。"
                     : null;
             if (warning is null)
                 Go();
             else
-                App.Confirm("Careful", warning, "Join anyway", Go);
+                App.Confirm("注意", warning, "仍要加入", Go);
         }
         else
         {
-            App.Push(new KeyboardScreen(App, "Host address", KeyboardScreen.Kind.Address, App.Cfg.LastTradeAddress, 40, addr =>
+            App.Push(new KeyboardScreen(App, "房主地址", KeyboardScreen.Kind.Address, App.Cfg.LastTradeAddress, 40, addr =>
             {
                 var (host, port) = ParseAddress(addr, App.Cfg.TradePort);
                 App.Cfg.LastTradeAddress = addr;
@@ -908,7 +897,7 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
     }
 
     private void AskCode(string host, int port, string name, LobbyListing? lobby, byte[]? key) =>
-        App.Push(new KeyboardScreen(App, $"Code for {name}", KeyboardScreen.Kind.Code, "", ShareCode.Length,
+        App.Push(new KeyboardScreen(App, $"{name} 的房间码", KeyboardScreen.Kind.Code, "", ShareCode.Length,
             code => Connect(host, port, code, lobby, key, name)));
 
     /// <summary>Connects; <paramref name="key"/> is the ID the room was announced with, which the host must prove it
@@ -916,7 +905,7 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
     private void Connect(string host, int port, string code, LobbyListing? lobby, byte[]? key, string name)
     {
         _error = null;
-        App.Run($"Connecting to {name}...",
+        App.Run($"正在连接到 {name}...",
             () => TradeClient.ConnectAsync(host, port, code, App.Identity, App.Cfg.EffectiveTrainerName, key).GetAwaiter().GetResult(),
             ch => App.Push(new AdmissionScreen(App, ch, name, lobby, () => _finder.Dispose())),
             ex =>
@@ -924,13 +913,13 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
             _error = ex switch
             {
                 ImpostorException imp => imp.Message,
-                WrongCodeException => "Wrong code. Check it on the host's screen and try again.",
+                WrongCodeException => "房间码错误，请核对房主屏幕后重试。",
                 TradeRefusedException r => r.Message,
                 IOException io => io.Message,
-                OperationCanceledException => "The host didn't answer in time.",
+                OperationCanceledException => "房主超时未响应。",
                 _ => ex.Message,
             };
-            App.Message("Couldn't join", _error);
+            App.Message("无法加入", _error);
         });
     }
 
@@ -974,41 +963,39 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, "Join a lobby or room");
+        Views.Header(c, App, "加入大厅或房间");
         var p = c.P;
         var rooms = Rooms;
         if (_sel < rooms.Count && rooms[_sel] is { Lobby: { } l } room)
         {
             // the selected lobby, large: what's offered, what's wanted
-            c.Text($"{room.Name}'s lobby", 320, 54, 20, p.Ink, Align.Center, bold: true, maxW: 600);
+            c.Text($"{room.Name} 的大厅", 320, 54, 20, p.Ink, Align.Center, bold: true, maxW: 600);
             c.Panel(32, 86, 250, 210, false);
             c.Mon(l.Species, l.Form, l.Gender, l.Shiny, false, 40, 92, 234, 150, 2);
             c.Text($"{l.OfferName}{(l.Shiny ? " ★" : "")}", 157, 246, 19, p.Ink, Align.Center, bold: true, maxW: 236);
-            c.Text($"Lv {l.Level} · Gen {l.Format}", 157, 270, 15, p.Muted, Align.Center);
+            c.Text($"Lv.{l.Level} · 第 {l.Format} 世代", 157, 270, 15, p.Muted, Align.Center);
             c.Icon(Icons.Right, 300, 178, 4, p.Edge);
             c.Panel(358, 86, 250, 210, false);
             if (l.Want == 0)
-                c.Text("Any Pokémon", 483, 170, 22, p.Muted, Align.Center, bold: true);
+                c.Text("任意宝可梦", 483, 170, 22, p.Muted, Align.Center, bold: true);
             else
                 c.Mon(l.Want, 0, 0, false, false, 366, 92, 234, 150, 2);
-            c.Text(l.Want == 0 ? "open to offers" : l.WantName, 483, 246, 19, p.Ink, Align.Center, bold: true, maxW: 236);
-            c.Text(l.Want != 0 && _owned.Contains(l.Want) ? "You have one" : l.Want == 0 ? "" : "You have none", 483, 270, 15,
+            c.Text(l.Want == 0 ? "接受任意报价" : l.WantName, 483, 246, 19, p.Ink, Align.Center, bold: true, maxW: 236);
+            c.Text(l.Want != 0 && _owned.Contains(l.Want) ? "你已拥有" : l.Want == 0 ? "" : "你未拥有", 483, 270, 15,
                 l.Want != 0 && _owned.Contains(l.Want) ? p.Good : p.Muted, Align.Center);
             c.Paragraph(l.Open
-                    ? "Open lobby: A asks to join, and its host decides. The listing is signed by the host's handheld, which must prove it's the one when you connect; its real offer is checked against it, and nothing is traded until you both accept."
-                    : "This lobby needs its host's code to join.",
+                    ? "公开大厅：按 A 申请加入，由房主决定是否放行。列表信息由房主掌机签名，连接时会校验身份并核对实际提供的宝可梦，双方同意后才会成交。"
+                    : "此大厅需要输入房主的房间码才能加入。",
                 32, 316, 576, 15, p.Muted);
             c.Text($"{room.Address}{(room.Port == App.Cfg.TradePort ? "" : $":{room.Port}")} · ID {room.Id} · {App.Trainers.Describe(room.Key, room.Name)}",
                 32, 420, 15, room.Imitated || App.Trainers.TrustOf(room.Key, room.Name) == Trust.Impostor ? p.Bad : p.Muted, maxW: 576);
             return;
         }
-        c.Paragraph("Lobbies list a Pokémon their host trades away and what they want for it: open ones are joined with one tap. " +
-                    "Private rooms need the code their host's screen shows. Can't see one? Both handhelds must be on the same Wi-Fi, " +
-                    "or type the host's address.", 32, 70, 576, 17, p.Muted);
+        c.Paragraph("大厅会展示房主提供的宝可梦及想要的宝可梦，公开大厅可直接申请加入；私密房间需要输入房主屏幕上的房间码。看不到房间？请确保两台掌机连接同一 Wi-Fi，或手动输入房主地址。", 32, 70, 576, 17, p.Muted);
         if (_finder.Error is { } err)
             c.Paragraph(err, 32, 230, 576, 16, p.Bad);
         var ips = Network.LocalAddresses();
-        c.Text("This handheld: " + (ips.Count > 0 ? ips[0] : "no network"), 32, 420, 16, ips.Count > 0 ? p.Muted : p.Bad);
+        c.Text("本机：" + (ips.Count > 0 ? ips[0] : "无网络"), 32, 420, 16, ips.Count > 0 ? p.Muted : p.Bad);
     }
 
     /// <summary>"Jorre · ID 4F2A-9C1B · Known · 3 trades", red when it's a copy or not who it claims to be.</summary>
@@ -1016,11 +1003,11 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
     {
         var p = c.P;
         var trust = App.Trainers.TrustOf(r.Key, r.Name);
-        string label = r.Imitated ? "copied ID!" : trust switch
+        string label = r.Imitated ? "ID 被仿冒！" : trust switch
         {
             Trust.Known => App.Trainers.Describe(r.Key, r.Name),
-            Trust.Impostor => "not who you traded with!",
-            _ => "new",
+            Trust.Impostor => "并非之前交换过的设备！",
+            _ => "新设备",
         };
         var col = r.Imitated || trust == Trust.Impostor ? p.Bad : trust == Trust.Known ? p.Good : p.Muted;
         c.Text($"{prefix}{r.Name} · ID {r.Id} · {label}", x, y, 13, col, maxW: maxW);
@@ -1033,7 +1020,7 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
         var rooms = Rooms;
         int lobbies = rooms.Count(r => r.Lobby is not null);
         c.Fill(0, 0, Canvas.W, 44, p.Band);
-        c.Text(rooms.Count == 0 ? "Looking for lobbies and rooms..." : $"{lobbies} lobb{(lobbies == 1 ? "y" : "ies")}, {rooms.Count - lobbies} room{(rooms.Count - lobbies == 1 ? "" : "s")}",
+        c.Text(rooms.Count == 0 ? "正在搜索大厅与房间..." : $"{lobbies} 个大厅，{rooms.Count - lobbies} 个房间",
             16, 11, 19, p.Ink, bold: true);
         int n = rooms.Count + 1;
         _sel = Math.Clamp(_sel, 0, n - 1);
@@ -1052,30 +1039,30 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
                 c.Mon(l.Species, l.Form, l.Gender, l.Shiny, false, 12, y + 3, 52, 52, 1);
                 if (l.Shiny)
                     c.Icon(Icons.Star, 14, y + 6, 1, Color.Hex(0xffc93c));
-                c.Text($"{l.OfferName} Lv {l.Level}", 68, y + 7, 17, p.Ink, bold: true, maxW: 190);
+                c.Text($"{l.OfferName} Lv.{l.Level}", 68, y + 7, 17, p.Ink, bold: true, maxW: 190);
                 c.Icon(Icons.Right, 268, y + 13, 2, p.Muted);
                 if (l.Want != 0)
                     c.Mon(l.Want, 0, 0, false, false, 282, y + 3, 52, 52, 1);
-                c.Text(l.Want == 0 ? "Any Pokémon" : l.WantName, l.Want == 0 ? 286 : 338, y + 7, 17, p.Ink, bold: true, maxW: 150);
+                c.Text(l.Want == 0 ? "任意宝可梦" : l.WantName, l.Want == 0 ? 286 : 338, y + 7, 17, p.Ink, bold: true, maxW: 150);
                 TrustLine(c, rooms[i], 68, y + 33, 200);
                 float tx = 604;
-                tx -= c.Measure(l.Open ? "Open" : "Code", 12, true) + 10;
-                c.Tag(l.Open ? "Open" : "Code", tx, y + 8, l.Open ? p.Good : p.Muted, 12);
+                tx -= c.Measure(l.Open ? "公开" : "密码", 12, true) + 10;
+                c.Tag(l.Open ? "公开" : "密码", tx, y + 8, l.Open ? p.Good : p.Muted, 12);
                 if (l.Want != 0 && _owned.Contains(l.Want))
                 {
-                    tx -= c.Measure("You have one", 12, true) + 18;
-                    c.Tag("You have one", tx, y + 32, p.Accent, 12);
+                    tx -= c.Measure("你已拥有", 12, true) + 18;
+                    c.Tag("你已拥有", tx, y + 32, p.Accent, 12);
                 }
             }
             else if (i < rooms.Count)
             {
                 c.Icon(Icons.Lock, 26, y + 20, 3, p.Muted);
                 c.Text(rooms[i].Name, 68, y + 8, 18, p.Ink, bold: true, maxW: 380);
-                TrustLine(c, rooms[i], 68, y + 33, 520, "Private room · ");
+                TrustLine(c, rooms[i], 68, y + 33, 520, "私密房间 · ");
             }
             else
             {
-                c.Text("Type an address...", 24, y + 18, 19, p.Ink);
+                c.Text("手动输入地址...", 24, y + 18, 19, p.Ink);
             }
             _hit.Add((new RectF(8, y, 610, RowH - 6), i));
         }
@@ -1085,11 +1072,11 @@ public sealed class TradeJoinScreen(App app) : Screen(app)
             c.Fill(624, ListY, 8, h, p.Chip);
             c.Fill(624, ty, 8, th, p.Line);
         }
-        _back = c.Button("Back", 8, 384, 160, 44, false);
+        _back = c.Button("返回", 8, 384, 160, 44, false);
         float x = 8;
-        x += c.Hint("A", "Join", x, 446);
-        x += c.Hint("L/R", "Page", x, 446);
-        c.Hint("B", "Back", x, 446);
+        x += c.Hint("A", "加入", x, 446);
+        x += c.Hint("L/R", "翻页", x, 446);
+        c.Hint("B", "返回", x, 446);
     }
 }
 
@@ -1114,12 +1101,12 @@ public sealed class TradeDoneScreen(App app, TradeResult result) : Screen(app)
     public override void DrawTop(Canvas c)
     {
         var p = c.P;
-        Views.Header(c, App, "Trade complete");
+        Views.Header(c, App, "交换完成");
         float t = Math.Min(1, Age / 700f);
         bool evolves = result.EvolvedInto is not null;
         bool after = !evolves || Age >= EvolveAt + FlashFor / 2;
         var shown = after ? result.Got : result.Arrived;
-        c.Text("You received", 320, 56, 18, p.Muted, Align.Center);
+        c.Text("你收到了", 320, 56, 18, p.Muted, Align.Center);
         c.Mon(shown.Species, shown.Form, shown.Gender, shown.IsShiny, shown.IsEgg, 170, 80 + (1 - t) * 40, 300, 200, 3, (byte)(255 * t));
         if (evolves && Age >= EvolveAt && Age < EvolveAt + FlashFor)
         {
@@ -1129,10 +1116,10 @@ public sealed class TradeDoneScreen(App app, TradeResult result) : Screen(app)
         }
         c.Text(shown.Title, 320, 290, 32, p.Ink, Align.Center, bold: true);
         if (evolves && after)
-            c.Text($"{result.Arrived.Title} evolved into {result.EvolvedInto}!", 320, 334, 22, p.Good, Align.Center, bold: true);
+            c.Text($"{result.Arrived.Title} 进化成了 {result.EvolvedInto}！", 320, 334, 22, p.Good, Align.Center, bold: true);
         else if (evolves)
-            c.Text($"What? {result.Arrived.Title} is evolving!", 320, 334, 22, p.Ink, Align.Center);
-        c.Text($"It's in the bank: {result.StoredWhere}", 320, 376, 17, p.Muted, Align.Center);
+            c.Text($"咦？{result.Arrived.Title} 的样子……！", 320, 334, 22, p.Ink, Align.Center);
+        c.Text($"已存入银行：{result.StoredWhere}", 320, 376, 17, p.Muted, Align.Center);
         if (result.Problem is not null)
             c.Paragraph(result.Problem, 40, 408, 560, 15, p.Bad, 3);
     }
@@ -1141,10 +1128,10 @@ public sealed class TradeDoneScreen(App app, TradeResult result) : Screen(app)
     {
         var p = c.P;
         var gave = result.Gave;
-        c.Text("You sent", 320, 40, 18, p.Muted, Align.Center);
+        c.Text("你送出了", 320, 40, 18, p.Muted, Align.Center);
         c.Mon(gave.Species, gave.Form, gave.Gender, gave.IsShiny, gave.IsEgg, 220, 70, 200, 150, 2);
         c.Text(gave.Title, 320, 232, 24, p.Ink, Align.Center, bold: true);
-        c.Button("OK", 220, 330, 200, 56, true);
-        c.Hint("A", "OK", 8, 446);
+        c.Button("确定", 220, 330, 200, 56, true);
+        c.Hint("A", "确定", 8, 446);
     }
 }

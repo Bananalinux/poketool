@@ -9,11 +9,19 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-$HERE/assets}
 PKHEX_TAG=26.08.26          # the PKHeX.Core version in src/Bank.Core/Bank.Core.csproj
 # BANK_FONTS=<dir>: the fonts of another checkout (a line whose Pixelify Sans has 1.5.13's clearer 5, 2, Z and B)
-FONTS=${BANK_FONTS:-$HERE/../dii-ess-aye/themes/rocknixds-pixel-dark/rnds/fonts}
+FONTS=${BANK_FONTS:-$HERE/tools/fonts}
 
 mkdir -p "$OUT/fonts" "$OUT/sprites"
-for f in PixelifySans-Regular.ttf PixelifySans-Medium.ttf OFL.txt; do
-    cp "$FONTS/$f" "$OUT/fonts/$f"
+for f in PixelifySans-Regular.ttf PixelifySans-Medium.ttf fusion-pixel-12px-proportional-zh_hans.ttf OFL.txt; do
+    if [ -f "$FONTS/$f" ]; then
+        cp "$FONTS/$f" "$OUT/fonts/$f"
+    elif [ ! -f "$OUT/fonts/$f" ]; then
+        case "$f" in
+            OFL.txt) URL="https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/OFL.txt" ;;
+            *) URL="https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/static/$f" ;;
+        esac
+        curl -fsSL "$URL" -o "$OUT/fonts/$f"
+    fi
 done
 
 if [ -f "$OUT/sprites/.pkhex-$PKHEX_TAG" ]; then

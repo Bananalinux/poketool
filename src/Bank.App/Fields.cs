@@ -38,8 +38,8 @@ public abstract class FieldScreen(App app) : Screen(app)
 
     protected abstract void Cancel();
 
-    protected virtual string SaveLabel => "Save";
-    protected virtual string CancelLabel => "Cancel";
+    protected virtual string SaveLabel => "保存";
+    protected virtual string CancelLabel => "取消";
 
     /// <summary>The Y menu (and the Actions button).</summary>
     protected virtual IReadOnlyList<DialogChoice> Actions() => [];
@@ -56,7 +56,7 @@ public abstract class FieldScreen(App app) : Screen(app)
         var a = Actions();
         if (a.Count == 0)
             return;
-        App.Menu("Actions", [.. a, new DialogChoice("Close", () => { })], a.Count);
+        App.Menu("操作", [.. a, new DialogChoice("关闭", () => { })], a.Count);
     }
 
     /// <summary>Keeps the selection on a row that isn't a header, and in view.</summary>
@@ -227,7 +227,7 @@ public abstract class FieldScreen(App app) : Screen(app)
             ("", () => Page(1), Icons.Down),
         };
         if (Actions().Count > 0)
-            buttons.Add(("Actions", ShowActions, null));
+            buttons.Add(("操作", ShowActions, null));
         buttons.Add((CancelLabel, Cancel, null));
         buttons.Add((SaveLabel, Save, null));
         float bx = 8 + (5 - buttons.Count) * (bw + gap);
@@ -246,11 +246,11 @@ public abstract class FieldScreen(App app) : Screen(app)
     protected virtual void DrawHints(Canvas c, float y)
     {
         float x = 8;
-        x += c.Hint("A", "Change", x, y);
+        x += c.Hint("A", "修改", x, y);
         x += c.Hint("←→", "±1", x, y);
         x += c.Hint("L/R", "±10", x, y);
         if (Actions().Count > 0)
-            x += c.Hint("Y", "Actions", x, y);
+            x += c.Hint("Y", "操作", x, y);
         x += c.Hint("START", SaveLabel, x, y);
         c.Hint("B", CancelLabel, x, y);
     }
@@ -295,10 +295,10 @@ public sealed class PickerScreen : FieldScreen
     }
 
     protected override IReadOnlyList<Field> Fields => _fields;
-    protected override string SaveLabel => "Search";
-    protected override string CancelLabel => "Back";
+    protected override string SaveLabel => "搜索";
+    protected override string CancelLabel => "返回";
 
-    protected override void Save() => App.Push(new KeyboardScreen(App, $"Search: {_title}", KeyboardScreen.Kind.Text, _filter, 20, t =>
+    protected override void Save() => App.Push(new KeyboardScreen(App, $"搜索：{_title}", KeyboardScreen.Kind.Text, _filter, 20, t =>
     {
         _filter = t;
         Filter();
@@ -344,7 +344,7 @@ public sealed class PickerScreen : FieldScreen
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, _title, $"{_values.Count} of {_all.Count}");
+        Views.Header(c, App, _title, $"{_values.Count} / {_all.Count}");
         var p = c.P;
         int value = Sel < _values.Count ? _values[Sel] : -1;
         if (value >= 0 && _preview is not null)
@@ -352,17 +352,17 @@ public sealed class PickerScreen : FieldScreen
         else if (value >= 0)
             c.Text(_fields[Sel].Label, 320, 150, 34, p.Ink, Align.Center, bold: true, maxW: 600);
         c.Box(40, 380, 560, 44, p.Chip, _filter.Length > 0 ? p.Edge : p.Rule, 2);
-        c.Text(_filter.Length > 0 ? _filter : "Y: search", 56, 391, 18, _filter.Length > 0 ? p.Ink : p.Muted, maxW: 528);
-        c.Text("A chooses · B back (and clears the search) · SELECT deletes a letter", 320, 440, 14, p.Muted, Align.Center, maxW: 600);
+        c.Text(_filter.Length > 0 ? _filter : "Y 搜索", 56, 391, 18, _filter.Length > 0 ? p.Ink : p.Muted, maxW: 528);
+        c.Text("A 选择 · B 返回（或清空搜索） · SELECT 删除字符", 320, 440, 14, p.Muted, Align.Center, maxW: 600);
     }
 
     protected override void DrawHints(Canvas c, float y)
     {
         float x = 8;
-        x += c.Hint("A", "Choose", x, y);
-        x += c.Hint("←→", "Page", x, y);
-        x += c.Hint("Y", "Search", x, y);
-        c.Hint("B", _filter.Length > 0 ? "Clear" : "Back", x, y);
+        x += c.Hint("A", "选择", x, y);
+        x += c.Hint("←→", "翻页", x, y);
+        x += c.Hint("Y", "搜索", x, y);
+        c.Hint("B", _filter.Length > 0 ? "清空" : "返回", x, y);
     }
 }
 

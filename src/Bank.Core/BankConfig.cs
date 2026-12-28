@@ -29,8 +29,8 @@ public sealed class BankConfig
     /// <summary>The name trade partners see. Empty: the handheld's host name.</summary>
     public string TrainerName { get; set; } = "";
 
-    /// <summary>Language of species, move and item names (PKHeX's: en, ja, fr, it, de, es, ko, zh-Hans, zh-Hant).</summary>
-    public string Language { get; set; } = "en";
+    /// <summary>Language of species, move and item names (PKHeX's: zh, zh2, en, ja, fr, it, de, es, ko).</summary>
+    public string Language { get; set; } = "zh";
 
     /// <summary>Refuse to put a Pokémon that fails the legality check into a game. Off: the move asks first.</summary>
     public bool BlockIllegalIntoSaves { get; set; }

@@ -116,6 +116,8 @@ public static class Program
 
     private static readonly string[] FallbackFonts =
     [
+        // BananaOS built-in Chinese pixel font (RG DS / RG DS Plus)
+        "/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf",
         // ROCKNIX's own (the RG DS and RG DS Plus): without them every Japanese, Korean or Chinese name was "?????"
         "/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf",
@@ -171,7 +173,8 @@ public static class Program
             PadDescription = input.PadDescription;
             Log($"pad: {PadDescription}");
 
-            var fallbacks = FallbackFonts.ToList();
+            var fallbacks = new List<string> { Path.Combine(assets, "fonts", "fusion-pixel-12px-proportional-zh_hans.ttf") };
+            fallbacks.AddRange(FallbackFonts);
             using var regular = new Font(renderer, Path.Combine(assets, "fonts", "PixelifySans-Regular.ttf"), fallbacks);
             using var medium = new Font(renderer, Path.Combine(assets, "fonts", "PixelifySans-Medium.ttf"), fallbacks);
             using var sprites = new Pictures(renderer, Path.Combine(assets, "sprites"));
