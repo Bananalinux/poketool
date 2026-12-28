@@ -7,6 +7,12 @@ public static class Names
 {
     public static void SetLanguage(string lang)
     {
+        lang = lang.ToLowerInvariant() switch
+        {
+            "zh-hans" or "zh-cn" or "zh_cn" => "zh",
+            "zh-hant" or "zh-tw" or "zh_tw" => "zh2",
+            _ => lang,
+        };
         var known = GameLanguage.AllSupportedLanguages;
         if (!known.Contains(lang))
             lang = GameLanguage.DefaultLanguage;
@@ -16,22 +22,22 @@ public static class Names
 
     public static string Game(GameVersion v) => v switch
     {
-        GameVersion.RBY or GameVersion.RB => "Red/Blue/Yellow",
-        GameVersion.GS => "Gold/Silver",
-        GameVersion.GSC => "Gold/Silver/Crystal",
-        GameVersion.RS => "Ruby/Sapphire",
-        GameVersion.RSE => "Ruby/Sapphire/Emerald",
-        GameVersion.FRLG => "FireRed/LeafGreen",
-        GameVersion.DP => "Diamond/Pearl",
-        GameVersion.DPPt => "Diamond/Pearl/Platinum",
-        GameVersion.HGSS => "HeartGold/SoulSilver",
-        GameVersion.BW => "Black/White",
-        GameVersion.B2W2 => "Black 2/White 2",
+        GameVersion.RBY or GameVersion.RB => "红/蓝/黄",
+        GameVersion.GS => "金/银",
+        GameVersion.GSC => "金/银/水晶",
+        GameVersion.RS => "红宝石/蓝宝石",
+        GameVersion.RSE => "红/蓝/绿宝石",
+        GameVersion.FRLG => "火红/叶绿",
+        GameVersion.DP => "钻石/珍珠",
+        GameVersion.DPPt => "钻石/珍珠/白金",
+        GameVersion.HGSS => "心金/魂银",
+        GameVersion.BW => "黑/白",
+        GameVersion.B2W2 => "黑 2/白 2",
         GameVersion.XY => "X/Y",
-        GameVersion.ORAS => "Omega Ruby/Alpha Sapphire",
-        GameVersion.SM => "Sun/Moon",
-        GameVersion.USUM => "Ultra Sun/Ultra Moon",
-        GameVersion.Any or GameVersion.Invalid => "Unknown game",
+        GameVersion.ORAS => "欧米伽红宝石/阿尔法蓝宝石",
+        GameVersion.SM => "太阳/月亮",
+        GameVersion.USUM => "究极之日/究极之月",
+        GameVersion.Any or GameVersion.Invalid => "未知版本",
         _ => GameInfo.GetVersionName(v),
     };
 
@@ -90,7 +96,7 @@ public sealed record MonSummary(
     bool Untraded)
 {
     /// <summary>The name shown on a slot: the nickname, or the species when it has none.</summary>
-    public string Title => IsEgg ? "Egg" : IsNicknamed ? Nickname : SpeciesName;
+    public string Title => IsEgg ? "蛋" : IsNicknamed ? Nickname : SpeciesName;
 
     public static MonSummary From(PKM pk)
     {

@@ -6,8 +6,8 @@ namespace Rocknixds.Bank;
 /// <summary>The result of PKHeX's legality analysis for one Pokémon.</summary>
 public sealed record LegalityVerdict(bool Valid, bool Analysed, IReadOnlyList<string> Problems, string Report)
 {
-    /// <summary>One line for a badge: "Legal" or the first problem.</summary>
-    public string Headline => !Analysed ? "Not checked" : Valid ? "Legal" : Problems.Count > 0 ? Problems[0] : "Not legal";
+    /// <summary>One line for a badge: "合法" or the first problem.</summary>
+    public string Headline => !Analysed ? "未检查" : Valid ? "合法" : Problems.Count > 0 ? Problems[0] : "不合法";
 }
 
 /// <summary>

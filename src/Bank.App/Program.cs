@@ -116,6 +116,8 @@ public static class Program
 
     private static readonly string[] FallbackFonts =
     [
+        // BananaOS built-in Chinese pixel font (RG DS / RG DS Plus)
+        "/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf",
         // ROCKNIX's own (the RG DS and RG DS Plus): without them every Japanese, Korean or Chinese name was "?????"
         "/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf",

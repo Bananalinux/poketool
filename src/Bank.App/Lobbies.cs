@@ -14,16 +14,16 @@ public static class LobbyFlow
         var box = app.Find<BoxScreen>();
         if (box is null)
             return;
-        box.StartPick("Choose the Pokémon your lobby trades away (A). B cancels.", (slot, pk) =>
+        box.StartPick("选择要在房间中交换的宝可梦（A 确认，B 取消）。", (slot, pk) =>
         {
             var title = MonSummary.From(pk).Title;
-            app.Push(new SpeciesPickerScreen(app, $"What do you want for {title}?", want =>
+            app.Push(new SpeciesPickerScreen(app, $"想用 {title} 换什么宝可梦？", want =>
             {
-                app.Menu("Who can join your lobby?",
+                app.Menu("谁可以加入你的房间？",
                 [
-                    new("Anyone on this network (open)", () => Open(app, pk, slot, want, true)),
-                    new("Only with a code", () => Open(app, pk, slot, want, false)),
-                    new("Cancel", () => { }),
+                    new("同一网络内的任何人（公开）", () => Open(app, pk, slot, want, true)),
+                    new("仅限输入房间码加入", () => Open(app, pk, slot, want, false)),
+                    new("取消", () => { }),
                 ], cancelIndex: 2);
             }));
         });
@@ -102,7 +102,7 @@ public sealed class SpeciesPickerScreen : Screen
         if (_matches.Count > 0)
             Pick(_matches[_match]);
         else
-            App.ShowToast("Type the start of a name, or choose Any Pokémon.", true);
+            App.ShowToast("请输入名称开头，或选择“任意宝可梦”。", true);
     }
 
     // rows: 0 the matches, 1-3 letters, 4 [Del] [Any Pokémon] [OK]
@@ -201,7 +201,7 @@ public sealed class SpeciesPickerScreen : Screen
             c.Fill(64 + w, 70, 4, 36, p.Edge);
         if (_matches.Count == 0)
         {
-            c.Paragraph(_text.Length == 0 ? "Type the start of the species' name. Y: any Pokémon (open to offers)." : "No species by that name.",
+            c.Paragraph(_text.Length == 0 ? "输入宝可梦名称开头。Y：任意宝可梦（接受任意报价）。" : "未找到该宝可梦。",
                 60, 160, 520, 18, p.Muted);
             return;
         }
@@ -209,7 +209,7 @@ public sealed class SpeciesPickerScreen : Screen
         c.Mon(sel, 0, 0, false, false, 190, 132, 260, 210, 3);
         c.Text(Names.Species(sel), 320, 350, 30, p.Ink, Align.Center, bold: true);
         c.Text($"#{sel:000}", 320, 390, 16, p.Muted, Align.Center);
-        c.Text("START or A on it: choose this one    L/R: another match", 320, 440, 14, p.Muted, Align.Center);
+        c.Text("START 或 A：选择此项    L/R：切换匹配项", 320, 440, 14, p.Muted, Align.Center);
     }
 
     public override void DrawBottom(Canvas c)
@@ -244,13 +244,13 @@ public sealed class SpeciesPickerScreen : Screen
                 float x = 8 + k * (kw + gap), y = top + r * (h + gap);
                 bool cur = _row == r + 1 && _col == k;
                 c.Box(x, y, kw, h, cur ? p.Band : p.KeyBg, cur ? p.Edge : p.Rule, 2);
-                var label = keys[k] == ' ' ? "Space" : keys[k].ToString();
+                var label = keys[k] == ' ' ? "空格" : keys[k].ToString();
                 c.Text(label, x + kw / 2, y + h / 2 - 12, label.Length > 1 ? 13 : 24, p.KeyInk, Align.Center, bold: true);
                 int rr = r + 1, kk = k;
                 _hit.Add((new RectF(x, y, kw, h), () => Press(rr, kk)));
             }
         }
-        string[] last = ["Del", "Any Pokémon", "OK"];
+        string[] last = ["删除", "任意宝可梦", "确定"];
         float[] widths = [150, 300, 162];
         float lx = 8, ly = top + 3 * (h + gap);
         for (int k = 0; k < 3; k++)
@@ -263,10 +263,10 @@ public sealed class SpeciesPickerScreen : Screen
             lx += widths[k] + 6;
         }
         float hx = 8;
-        hx += c.Hint("A", "Type", hx, 452);
-        hx += c.Hint("B", "Delete", hx, 452);
-        hx += c.Hint("Y", "Any", hx, 452);
-        c.Hint("START", "Choose", hx, 452);
+        hx += c.Hint("A", "输入", hx, 452);
+        hx += c.Hint("B", "删除", hx, 452);
+        hx += c.Hint("Y", "任意", hx, 452);
+        c.Hint("START", "选择", hx, 452);
     }
 }
 
@@ -287,7 +287,7 @@ public sealed class LobbyHostScreen(App app, HostedLobby lobby, string? lastVisi
         if (!lobby.StillThere(App))
         {
             App.Pop();
-            App.Message("Lobby closed", $"{MonSummary.From(lobby.Pk).Title} isn't where it was any more, so the lobby closed.");
+            App.Message("房间已关闭", $"{MonSummary.From(lobby.Pk).Title} 已不在原来的位置，房间已关闭。");
             return;
         }
         Start();
@@ -314,7 +314,7 @@ public sealed class LobbyHostScreen(App app, HostedLobby lobby, string? lastVisi
             App.Trade = new TradeController(App, session) { HostLobby = lobby };
             _host = null;
             App.PopToRoot();
-            App.ShowToast($"Someone joined your lobby: {MonSummary.From(lobby.Pk).Title} is on offer.");
+            App.ShowToast($"有人加入了你的房间：{MonSummary.From(lobby.Pk).Title} 已自动摆上交换台。");
         }
     }
 
@@ -350,40 +350,40 @@ public sealed class LobbyHostScreen(App app, HostedLobby lobby, string? lastVisi
             DrawRequest(c, req);
             return;
         }
-        Views.Header(c, App, lobby.Open ? "Your lobby is open" : "Your lobby (with a code)", $"ID {App.Identity.Id}");
+        Views.Header(c, App, lobby.Open ? "公开房间已开启" : "加密房间（需房间码）", $"ID {App.Identity.Id}");
         var p = c.P;
         var s = MonSummary.From(lobby.Pk);
         c.Panel(32, 56, 250, 200, false);
         c.Mon(lobby.Pk, 40, 62, 234, 140, 2);
         c.Text(s.Title, 157, 206, 19, p.Ink, Align.Center, bold: true, maxW: 236);
-        c.Text($"Lv {s.Level} · {s.Format}", 157, 230, 15, p.Muted, Align.Center);
+        c.Text($"Lv.{s.Level} · {s.Format}", 157, 230, 15, p.Muted, Align.Center);
         c.Icon(Icons.Right, 300, 146, 4, p.Edge);
         c.Panel(358, 56, 250, 200, false);
         if (lobby.Want == 0)
-            c.Text("Any Pokémon", 483, 130, 22, p.Muted, Align.Center, bold: true);
+            c.Text("任意宝可梦", 483, 130, 22, p.Muted, Align.Center, bold: true);
         else
             c.Mon(lobby.Want, 0, 0, false, false, 366, 62, 234, 140, 2);
-        c.Text(lobby.Want == 0 ? "open to offers" : Names.Species(lobby.Want), 483, 206, 19, p.Ink, Align.Center, bold: true);
-        c.Text("wanted", 483, 230, 15, p.Muted, Align.Center);
+        c.Text(lobby.Want == 0 ? "接受任意报价" : Names.Species(lobby.Want), 483, 206, 19, p.Ink, Align.Center, bold: true);
+        c.Text("想要", 483, 230, 15, p.Muted, Align.Center);
 
         if (_host is null)
             return;
         if (lobby.Open)
         {
-            c.Text("Anyone on this network can join from their lobby list.", 320, 276, 17, p.Ink, Align.Center);
+            c.Text("同一网络内的任何人都可以在房间列表中加入。", 320, 276, 17, p.Ink, Align.Center);
         }
         else
         {
-            c.Text("Code", 200, 272, 16, p.Muted, Align.Center);
+            c.Text("房间码", 200, 272, 16, p.Muted, Align.Center);
             c.Text(ShareCode.Pretty(_host.Code), 200, 292, 40, p.Ink, Align.Center, bold: true);
         }
         var ips = Network.LocalAddresses();
         var port = _host.Port == 47900 ? "" : $":{_host.Port}";
-        c.Text(ips.Count > 0 ? ips[0] + port : "No network: connect to Wi-Fi first", lobby.Open ? 320 : 460, lobby.Open ? 306 : 300, 22,
+        c.Text(ips.Count > 0 ? ips[0] + port : "无网络连接：请先连接 Wi-Fi", lobby.Open ? 320 : 460, lobby.Open ? 306 : 300, 22,
             ips.Count > 0 ? p.Ink : p.Bad, Align.Center, bold: true);
         c.Paragraph(_host.Status, 40, 352, 560, 16, _host.Failed ? p.Bad : p.Muted, 2);
         if (lastVisit is not null)
-            c.Paragraph("Last visit: " + lastVisit, 40, 400, 560, 14, p.Muted, 2);
+            c.Paragraph("上次访客：" + lastVisit, 40, 400, 560, 14, p.Muted, 2);
         if (!_host.Failed)
         {
             int dots = (int)(App.Now / 400 % 4);
@@ -394,16 +394,16 @@ public sealed class LobbyHostScreen(App app, HostedLobby lobby, string? lastVisi
 
     private void DrawRequest(Canvas c, JoinRequest req)
     {
-        Views.Header(c, App, $"{req.Name} wants to join", $"ID {req.Id}");
+        Views.Header(c, App, $"{req.Name} 请求加入", $"ID {req.Id}");
         var p = c.P;
         var trust = App.Trainers.TrustOf(req.Key, req.Name);
         c.Text(req.Name, 320, 60, 30, p.Ink, Align.Center, bold: true, maxW: 600);
         c.Text($"{App.Trainers.Describe(req.Key, req.Name)} · {req.Address}", 320, 102, 17,
             trust switch { Trust.Known => p.Good, Trust.Impostor => p.Bad, _ => p.Muted }, Align.Center, maxW: 600);
-        c.Text("Check number", 320, 150, 18, p.Muted, Align.Center);
+        c.Text("核对码", 320, 150, 18, p.Muted, Align.Center);
         c.Text(req.CheckNumber, 320, 176, 80, p.Ink, Align.Center, bold: true);
-        c.Paragraph($"{req.Name}'s screen shows a check number too. If you're together, compare them: the same number means " +
-                    "you're connected to each other with nobody in between. Let in only someone you want to trade with.",
+        c.Paragraph($"{req.Name} 的屏幕上也会显示一个核对码。如果你们在彼此身边，请核对两边的数字：数字一致说明" +
+                    "双方已直接连接，没有中间人。请只允许你信任的人加入交换。",
             60, 290, 520, 17, p.Muted);
     }
 
@@ -413,28 +413,28 @@ public sealed class LobbyHostScreen(App app, HostedLobby lobby, string? lastVisi
         _hit.Clear();
         if (_host?.Pending is { } req)
         {
-            c.Text($"Let {req.Name} into your lobby?", 320, 60, 22, p.Ink, Align.Center, bold: true, maxW: 600);
-            _hit.Add((c.Button("A  Let in", 40, 200, 270, 64, true, p.Good), () => _ = req.LetIn()));
-            _hit.Add((c.Button("B  Refuse", 330, 200, 270, 64, false), () => _ = req.Refuse()));
-            c.Paragraph($"Refused handhelds can't ask again in this lobby. Unanswered requests are refused after {TradeHost.RequestTimeout.TotalSeconds:0} seconds.",
+            c.Text($"允许 {req.Name} 加入你的房间吗？", 320, 60, 22, p.Ink, Align.Center, bold: true, maxW: 600);
+            _hit.Add((c.Button("A  允许加入", 40, 200, 270, 64, true, p.Good), () => _ = req.LetIn()));
+            _hit.Add((c.Button("B  拒绝", 330, 200, 270, 64, false), () => _ = req.Refuse()));
+            c.Paragraph($"被拒绝的设备无法再次申请加入此房间。未响应的请求将在 {TradeHost.RequestTimeout.TotalSeconds:0} 秒后自动拒绝。",
                 40, 300, 560, 15, p.Muted);
             return;
         }
-        c.Paragraph($"Your lobby is in the list of every handheld on this network that opens Trade > Join. When someone joins, " +
-                    $"{MonSummary.From(lobby.Pk).Title} is offered to them straight away; you still see their offer, checked, and " +
-                    "nothing is traded until you both accept.", 32, 28, 576, 17, p.Ink);
+        c.Paragraph($"你的房间会显示在同一网络内所有打开「交换 > 加入」的设备上。有人加入后，" +
+                    $"{MonSummary.From(lobby.Pk).Title} 会自动摆上交换台；你仍可查看并检测对方提供的宝可梦，" +
+                    "双方都确认后才会完成交换。", 32, 28, 576, 17, p.Ink);
         c.Paragraph(lobby.Open
-                ? "Open lobby: no code to type. Whoever wants to join asks first: you see their name and their handheld's ID, and decide."
-                : $"Joining needs the code. An address that tries {TradeHost.MaxWrongPerAddress} wrong codes is shut out; after " +
-                  $"{TradeHost.MaxWrongPerCode} in all, the code changes by itself.",
+                ? "公开房间：无需输入房间码。想加入的人会先发送请求，你可以查看对方名称和设备 ID 后再决定是否允许。"
+                : $"需要房间码才能加入。同一地址连续输错 {TradeHost.MaxWrongPerAddress} 次将被拦截；" +
+                  $"累计输错 {TradeHost.MaxWrongPerCode} 次后，房间码会自动更换。",
             32, 196, 576, 15, p.Muted);
         if (!lobby.Open)
-            _hit.Add((c.Button("New code", 32, 330, 270, 56, false), () => _host?.NewCode()));
-        _hit.Add((c.Button("Close the lobby", lobby.Open ? 185 : 338, 330, 270, 56, false), App.Pop));
+            _hit.Add((c.Button("更换房间码", 32, 330, 270, 56, false), () => _host?.NewCode()));
+        _hit.Add((c.Button("关闭房间", lobby.Open ? 185 : 338, 330, 270, 56, false), App.Pop));
         float x = 8;
         if (!lobby.Open)
-            x += c.Hint("X", "New code", x, 446);
-        c.Hint("B", "Close", x, 446);
+            x += c.Hint("X", "换码", x, 446);
+        c.Hint("B", "关闭", x, 446);
     }
 }
 
@@ -462,14 +462,14 @@ public sealed class AdmissionScreen(App app, SecureChannel channel, string hostN
             App.Trade = new TradeController(App, session) { JoinedLobby = lobby };
             App.PopToRoot();
             App.ShowToast(lobby is { Want: > 0 }
-                ? $"Connected. The lobby wants {lobby.WantName}: offer one with A (yours are framed in green)."
-                : "Connected. Pick a Pokémon to offer with A.");
+                ? $"已连接。房主想要 {lobby.WantName}：按 A 选择一只提供（你拥有的已用绿框标出）。"
+                : "已连接。按 A 选择要交换的宝可梦。");
             return;
         }
         channel.Dispose();
         App.Pop();
-        var why = w.Exception?.InnerException is TradeRefusedException r ? r.Message : "The host closed the connection.";
-        App.Message($"{hostName} didn't let you in", why);
+        var why = w.Exception?.InnerException is TradeRefusedException r ? r.Message : "房主已关闭连接。";
+        App.Message($"{hostName} 未允许你加入", why);
     }
 
     private void Cancel()
@@ -494,13 +494,13 @@ public sealed class AdmissionScreen(App app, SecureChannel channel, string hostN
 
     public override void DrawTop(Canvas c)
     {
-        Views.Header(c, App, $"Joining {hostName}", $"ID {Fingerprint.Short(channel.PeerKey)}");
+        Views.Header(c, App, $"正在加入 {hostName}", $"ID {Fingerprint.Short(channel.PeerKey)}");
         var p = c.P;
-        c.Text($"Waiting for {hostName} to let you in...", 320, 70, 22, p.Ink, Align.Center, bold: true, maxW: 600);
-        c.Text("Check number", 320, 140, 18, p.Muted, Align.Center);
+        c.Text($"正在等待 {hostName} 允许加入...", 320, 70, 22, p.Ink, Align.Center, bold: true, maxW: 600);
+        c.Text("核对码", 320, 140, 18, p.Muted, Align.Center);
         c.Text(channel.CheckNumber, 320, 166, 80, p.Ink, Align.Center, bold: true);
-        c.Paragraph($"{hostName}'s screen shows the same number. If you're together, compare them: a different number means " +
-                    "someone is in between, so go back.", 60, 290, 520, 17, p.Muted);
+        c.Paragraph($"{hostName} 的屏幕上会显示相同的数字。如果你们在彼此身边，请核对两边的数字：若不一致说明" +
+                    "存在中间人，请立即返回。", 60, 290, 520, 17, p.Muted);
         c.Text(App.Trainers.Describe(channel.PeerKey, hostName), 320, 400, 16,
             App.Trainers.TrustOf(channel.PeerKey, hostName) == Trust.Impostor ? p.Bad : p.Muted, Align.Center);
         int dots = (int)(App.Now / 400 % 4);
@@ -510,7 +510,7 @@ public sealed class AdmissionScreen(App app, SecureChannel channel, string hostN
 
     public override void DrawBottom(Canvas c)
     {
-        c.Button("Cancel", 220, 200, 200, 56, true);
-        c.Hint("B", "Cancel", 8, 446);
+        c.Button("取消", 220, 200, 200, 56, true);
+        c.Hint("B", "取消", 8, 446);
     }
 }

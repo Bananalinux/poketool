@@ -21,7 +21,7 @@ sh "$HERE/tools/fetch-assets.sh" "$HERE/assets"
 
 dotnet publish "$HERE/src/Bank.App/Bank.App.csproj" -c Release -r "$RID" --self-contained \
     -p:PublishReadyToRun=true -p:PublishTrimmed=true -p:TrimMode=partial -p:DebugType=none \
-    -p:SatelliteResourceLanguages=en -o "$STAGE"
+    -p:SatelliteResourceLanguages="en;zh-Hans;zh-Hant" -o "$STAGE"
 
 cp -r "$HERE/assets" "$STAGE/assets"
 cp "$HERE/device/rocknixds-bank.sh" "$HERE/device/ROCKNIXDS Bank.sh" "$STAGE/"

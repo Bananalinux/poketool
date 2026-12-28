@@ -85,7 +85,7 @@ public sealed class App
         foreach (var n in imported)
             Log(n);
         if (imported.Count(n => n.StartsWith("Imported", StringComparison.Ordinal)) is var k and > 0)
-            ShowToast($"Imported {k} Pokémon from the import folder.");
+            ShowToast($"已从导入文件夹导入 {k} 只宝可梦。");
     }
 
     public void ApplyPalette()
@@ -167,9 +167,9 @@ public sealed class App
     public void CloseDialog() => Dialog = null;
 
     public void Message(string title, string text, Action? then = null) =>
-        ShowDialog(new Dialog(this, title, text, [new("OK", () => then?.Invoke())]));
+        ShowDialog(new Dialog(this, title, text, [new("确定", () => then?.Invoke())]));
 
-    public void Confirm(string title, string text, string yes, Action onYes, string no = "Cancel", Action? onNo = null) =>
+    public void Confirm(string title, string text, string yes, Action onYes, string no = "取消", Action? onNo = null) =>
         ShowDialog(new Dialog(this, title, text, [new(yes, onYes), new(no, () => onNo?.Invoke())]) { CancelIndex = 1 });
 
     public void Menu(string title, IReadOnlyList<DialogChoice> choices, int cancelIndex = -1) =>
@@ -213,7 +213,7 @@ public sealed class App
                     if (failed is not null)
                         failed(ex);
                     else
-                        Message("Something went wrong", ex is BankException or IOException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}");
+                        Message("发生错误", ex is BankException or IOException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}");
                 });
             }
         });
@@ -244,7 +244,7 @@ public sealed class App
 
     public void ScanSaves(Action? then = null)
     {
-        Run("Looking for game saves...", () => SaveScanner.Scan(Cfg, Log), list =>
+        Run("正在搜索游戏存档...", () => SaveScanner.Scan(Cfg, Log), list =>
         {
             Saves = list;
             SavesScanned = true;
@@ -255,7 +255,7 @@ public sealed class App
     /// <summary>Opens a save for the left box panel.</summary>
     public void OpenSave(SaveEntry entry, Action? then = null)
     {
-        Run($"Opening {entry.GameName}...", () => SaveSession.Open(Cfg, entry.Path), session =>
+        Run($"正在打开 {entry.GameName}...", () => SaveSession.Open(Cfg, entry.Path), session =>
         {
             Mover.Save = session;
             Cfg.LastSave = entry.Path;
@@ -316,7 +316,7 @@ public sealed class App
         if (PendingMessage is { } m && Dialog is null && Top is BoxScreen)
         {
             PendingMessage = null;
-            Message("Trade over", m);
+            Message("交换已结束", m);
         }
     }
 
@@ -500,21 +500,21 @@ public sealed class TradeStorage(App app) : ITradeStorage
     {
         var start = app.Find<BoxScreen>()?.BankBox ?? 0;
         if (!app.Bank.TryFindFree(out var box, out var slot, start))
-            throw new BankException("the bank is full");
+            throw new BankException("宝可梦银行已满");
         app.Bank.Put(box, slot, pk);
         app.History.Log($"TRADE IN {Names.Species(pk.Species)} Lv{pk.CurrentLevel} {pk.Extension} PID {pk.PID:X8} OT {pk.OriginalTrainerName} from {app.Trade?.Session.PartnerName}: {app.Bank.BoxName(box)}, slot {slot + 1}");
         app.Find<BoxScreen>()?.Refresh();
-        return $"{app.Bank.BoxName(box)}, slot {slot + 1}";
+        return $"{app.Bank.BoxName(box)}，第 {slot + 1} 格";
     }
 
     public void RemoveOffered(TradeOffer offer)
     {
         var (slot, save) = ((Slot, SaveSession?))offer.Source!;
         if (slot.InGame && save != app.Mover.Save)
-            throw new BankException("its game isn't open any more");
+            throw new BankException("对应的游戏存档已关闭");
         var pk = app.Mover.Read(slot);
         if (pk is null || PkmIO.Hash(pk) != offer.Hash)
-            throw new BankException("it isn't in its slot any more");
+            throw new BankException("该宝可梦已不在原来的位置");
         app.Mover.Remove(slot, $"TRADE OUT to {app.Trade?.Session.PartnerName}:");
         app.Find<BoxScreen>()?.Refresh();
     }
@@ -554,14 +554,14 @@ public sealed class TradeController(App app, TradeSession session)
         }
         if (Session.Phase == TradePhase.Closed)
         {
-            var reason = Session.CloseReason ?? "The trade ended.";
+            var reason = Session.CloseReason ?? "交换已结束。";
             app.Trade = null;
             Session.Dispose();
             app.Find<BoxScreen>()?.Refresh();
             if (HostLobby is { } l && l.StillThere(app))
                 app.PendingLobby = (l, reason); // its Pokémon is still here: the lobby opens again
             else if (HostLobby is { } gone)
-                app.PendingMessage = $"{reason}\n\nYour lobby for {MonSummary.From(gone.Pk).Title} closed: it was traded.";
+                app.PendingMessage = $"{reason}\n\n你的 {MonSummary.From(gone.Pk).Title} 交换房间已关闭：该宝可梦已被交换。";
             else
                 app.PendingMessage = reason;
         }

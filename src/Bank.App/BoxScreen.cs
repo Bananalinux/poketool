@@ -96,7 +96,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         pane.Box = pane.BoxCount == 0 ? 0 : Math.Clamp(pane.Box, FirstPage(pane), pane.BoxCount - 1);
         if (pane.Party)
             pane.SlotCount = SaveSession.PartySize;
-        pane.Name = pane.BoxCount == 0 ? "" : pane.Party ? "Party" : pane.Area == Area.Bank ? App.Bank.BoxName(pane.Box) : App.Mover.Save!.BoxName(pane.Box);
+        pane.Name = pane.BoxCount == 0 ? "" : pane.Party ? "队伍" : pane.Area == Area.Bank ? App.Bank.BoxName(pane.Box) : App.Mover.Save!.BoxName(pane.Box);
         for (int i = 0; i < 30; i++)
         {
             PKM? pk = null;
@@ -197,7 +197,7 @@ public sealed class BoxScreen(App app) : Screen(app)
     {
         if (App.Mover.Save is not { HasParty: true })
         {
-            App.ShowToast(App.Mover.Save is null ? "Open a game save first." : "This game's save has no party.", true);
+            App.ShowToast(App.Mover.Save is null ? "请先打开一个游戏存档。" : "此游戏存档没有队伍。", true);
             return;
         }
         if (_game.Party)
@@ -219,7 +219,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         if (_pick is not null)
         {
             _pick = null;
-            App.ShowToast("Cancelled.");
+            App.ShowToast("已取消。");
         }
         else if (_held is not null)
             _held = null;
@@ -273,20 +273,20 @@ public sealed class BoxScreen(App app) : Screen(app)
         }
         if (s.Mine is null || s.Theirs is null)
         {
-            App.ShowToast(s.Mine is null ? "Offer a Pokémon first: pick it with A." : $"Waiting for {s.PartnerName} to offer something.");
+            App.ShowToast(s.Mine is null ? "请先提供宝可梦：按 A 选择。" : $"等待 {s.PartnerName} 提供宝可梦。");
             return;
         }
         if (s.AcceptWait > TimeSpan.Zero)
         {
-            App.ShowToast($"{s.PartnerName} just changed their offer: check it, then accept.", true);
+            App.ShowToast($"{s.PartnerName} 刚刚更改了宝可梦：请确认后再同意。", true);
             return;
         }
         if (App.Trade?.JoinedLobby is { } joined && !joined.Advertises(s.Theirs.Pk))
         {
             // the host signed a listing for something else: a bait and switch, or a host that moved on; either way, say so
-            App.Confirm("Not what the lobby listed",
-                $"{s.PartnerName}'s lobby listed {joined.OfferName} Lv {joined.Level}{(joined.Shiny ? " (shiny)" : "")}, but offers {s.Theirs.Summary.Title} Lv {s.Theirs.Summary.Level}. Accept {s.Theirs.Summary.Title} anyway?",
-                "Accept anyway", () => AcceptChecked(s));
+            App.Confirm("与大厅展示不符",
+                $"{s.PartnerName} 的大厅展示的是 {joined.OfferName} Lv.{joined.Level}{(joined.Shiny ? " (异色)" : "")}，但实际提供的是 {s.Theirs.Summary.Title} Lv.{s.Theirs.Summary.Level}。仍要接受 {s.Theirs.Summary.Title} 吗？",
+                "仍要接受", () => AcceptChecked(s));
             return;
         }
         AcceptChecked(s);
@@ -299,17 +299,17 @@ public sealed class BoxScreen(App app) : Screen(app)
         var v = s.Theirs.Verdict;
         if (v is null)
         {
-            App.ShowToast("Still checking their Pokémon...");
+            App.ShowToast("正在检查对方的宝可梦...");
             return;
         }
         if (!v.Valid)
         {
             if (App.Cfg.BlockIllegalTrades)
             {
-                App.Message("Not accepted", $"{s.Theirs.Summary.Title} fails the legality check ({v.Headline}). Trading for Pokémon that fail it is switched off in the settings.");
+                App.Message("未接受", $"{s.Theirs.Summary.Title} 未通过合法性检查（{v.Headline}）。设置中已禁止交换不合法的宝可梦。");
                 return;
             }
-            App.Confirm("Accept a Pokémon that isn't legal?", $"{s.Theirs.Summary.Title} fails the legality check: {v.Headline}", "Accept anyway", () => TryAccept(s));
+            App.Confirm("接受不合法的宝可梦？", $"{s.Theirs.Summary.Title} 未通过合法性检查：{v.Headline}", "仍要接受", () => TryAccept(s));
             return;
         }
         TryAccept(s);
@@ -318,11 +318,11 @@ public sealed class BoxScreen(App app) : Screen(app)
     private void TryAccept(TradeSession s)
     {
         if (!s.Accept())
-            App.ShowToast($"Not accepted: {s.PartnerName}'s offer changed. Check it and accept again.", true);
+            App.ShowToast($"未接受：{s.PartnerName} 更改了宝可梦，请确认后再次同意。", true);
     }
 
-    private void LeaveTrade() => App.Confirm("Leave the trade?", $"The connection to {Session!.PartnerName} closes. Nothing that wasn't traded yet changes hands.",
-        "Leave", () => Session?.Leave("The partner left the trade."));
+    private void LeaveTrade() => App.Confirm("离开交换？", $"将断开与 {Session!.PartnerName} 的连接，未完成的交换不会生效。",
+        "离开", () => Session?.Leave("对方离开了交换。"));
 
     private void Activate(int paneIndex, int index)
     {
@@ -340,7 +340,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         _col = index % 6;
         if (index >= pane.SlotCount)
         {
-            App.ShowToast(pane.Party ? "The party has six slots: the top row." : "This game's boxes are smaller: that space doesn't exist.");
+            App.ShowToast(pane.Party ? "队伍共有 6 个位置（第一行）。" : "此游戏的箱子容量较小，该位置不存在。");
             return;
         }
         var slot = SlotOf(pane, index);
@@ -351,7 +351,7 @@ public sealed class BoxScreen(App app) : Screen(app)
                 return;
             if (pane.Locked[index])
             {
-                App.ShowToast("The game has locked that slot.", true);
+                App.ShowToast("游戏已锁定该位置。", true);
                 return;
             }
             _pick = null;
@@ -369,7 +369,7 @@ public sealed class BoxScreen(App app) : Screen(app)
                 return;
             if (pane.Locked[index])
             {
-                App.ShowToast("The game has locked that slot (its battle box or a team in use).", true);
+                App.ShowToast("游戏已锁定该位置（对战箱或使用中的队伍）。", true);
                 return;
             }
             _held = (slot, pk, false);
@@ -383,7 +383,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         }
         if (pane.Locked[index])
         {
-            App.ShowToast("The game has locked that slot.", true);
+            App.ShowToast("游戏已锁定该位置。", true);
             return;
         }
         if (_held.Value.Copy)
@@ -394,7 +394,7 @@ public sealed class BoxScreen(App app) : Screen(app)
 
     private void DoCopy(Slot from, Slot to, bool confirmed)
     {
-        App.Run("Copying...", () => App.Mover.Copy(from, to, confirmed), r =>
+        App.Run("正在复制...", () => App.Mover.Copy(from, to, confirmed), r =>
         {
             if (r.Done)
             {
@@ -404,7 +404,7 @@ public sealed class BoxScreen(App app) : Screen(app)
             }
             else if (r.NeedsConfirm)
             {
-                App.Confirm("This Pokémon isn't legal", string.Join("\n", r.Warnings) + "\n\nPut the copy in the game anyway?", "Copy anyway",
+                App.Confirm("这只宝可梦不合法", string.Join("\n", r.Warnings) + "\n\n仍要复制到存档中吗？", "仍要复制",
                     () => DoCopy(from, to, true));
             }
             else if (r.Blocked is not null)
@@ -414,7 +414,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         }, ex =>
         {
             Refresh();
-            App.Message("Couldn't copy it", ex.Message);
+            App.Message("复制失败", ex.Message);
         });
     }
 
@@ -424,7 +424,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         var to = App.Mover.NextFree(from);
         if (to is null)
         {
-            App.ShowToast(from.Area == Area.Party ? "The party is full: choose a slot for the copy instead." : "No free slot: choose one for the copy instead.", true);
+            App.ShowToast(from.Area == Area.Party ? "队伍已满，请手动选择复制位置。" : "没有空位，请手动选择复制位置。", true);
             return;
         }
         DoCopy(from, to.Value, false);
@@ -432,7 +432,7 @@ public sealed class BoxScreen(App app) : Screen(app)
 
     private void DoMove(Slot from, Slot to, bool confirmed)
     {
-        App.Run("Moving...", () => App.Mover.Move(from, to, confirmed), r =>
+        App.Run("正在移动...", () => App.Mover.Move(from, to, confirmed), r =>
         {
             if (r.Done)
             {
@@ -442,17 +442,17 @@ public sealed class BoxScreen(App app) : Screen(app)
             }
             else if (r.NeedsConfirm)
             {
-                App.Confirm("This Pokémon isn't legal", string.Join("\n", r.Warnings) + "\n\nPut it in the game anyway?", "Move anyway",
+                App.Confirm("这只宝可梦不合法", string.Join("\n", r.Warnings) + "\n\n仍要放入存档中吗？", "仍要移动",
                     () => DoMove(from, to, true));
             }
             else if (r.Blocked is not null)
             {
-                App.Message("Can't go there", r.Blocked);
+                App.Message("无法移动", r.Blocked);
             }
         }, ex =>
         {
             Refresh();
-            App.Message("Couldn't move it", ex.Message);
+            App.Message("移动失败", ex.Message);
         });
     }
 
@@ -465,7 +465,7 @@ public sealed class BoxScreen(App app) : Screen(app)
             return;
         if (App.Mover.IsLocked(slot))
         {
-            App.ShowToast("The game has locked that slot.", true);
+            App.ShowToast("游戏已锁定该位置。", true);
             return;
         }
         if (App.Mover.CantEmpty(slot) is { } why)
@@ -475,8 +475,8 @@ public sealed class BoxScreen(App app) : Screen(app)
         }
         s.Offer(pk, (slot, slot.InGame ? App.Mover.Save : null));
         App.ShowToast(s.Theirs is null
-            ? $"You offered {MonSummary.From(pk).Title}. START accepts once {s.PartnerName} offers too."
-            : $"You offered {MonSummary.From(pk).Title}. Press START to accept the trade.");
+            ? $"已提供 {MonSummary.From(pk).Title}。等 {s.PartnerName} 提供后按 START 同意。"
+            : $"已提供 {MonSummary.From(pk).Title}。按 START 同意交换。");
     }
 
     private void Options()
@@ -487,57 +487,57 @@ public sealed class BoxScreen(App app) : Screen(app)
         bool onSlot = _row >= 0 && index < Cur.SlotCount && !(Cur.Area == Area.Save && Cur.BoxCount == 0);
         var slot = SlotOf(Cur, Math.Max(0, index));
         if (Trading && UnderCursor is { } u)
-            choices.Add(new("Offer this Pokémon", () => Offer(slot, u), Session!.CanChangeOffer));
+            choices.Add(new("提供这只宝可梦", () => Offer(slot, u), Session!.CanChangeOffer));
         if (Trading)
         {
             if (pk is not null)
-                choices.Add(new("Legality report", () => { _report = true; _reportScroll = 0; }));
-            choices.Add(new("Leave the trade", LeaveTrade));
+                choices.Add(new("合法性报告", () => { _report = true; _reportScroll = 0; }));
+            choices.Add(new("离开交换", LeaveTrade));
         }
         else if (_pick is not null)
         {
-            choices.Add(new("Cancel choosing", Back));
+            choices.Add(new("取消选择", Back));
         }
         else if (_held is not null)
         {
-            choices.Add(new("Legality report", () => { _report = true; _reportScroll = 0; }));
-            choices.Add(new(_held.Value.Copy ? "Don't copy it" : "Put it back", () => _held = null));
+            choices.Add(new("合法性报告", () => { _report = true; _reportScroll = 0; }));
+            choices.Add(new(_held.Value.Copy ? "取消复制" : "放回原位", () => _held = null));
         }
         else if (onSlot && UnderCursor is { } mon && !Cur.Locked[index])
         {
-            choices.Add(new("Edit", () => App.Push(new MonEditorScreen(App, slot, mon, false))));
-            choices.Add(new("Duplicate (next free slot)", () => Duplicate(slot)));
-            choices.Add(new("Duplicate into a slot I choose", () =>
+            choices.Add(new("编辑", () => App.Push(new MonEditorScreen(App, slot, mon, false))));
+            choices.Add(new("复制到下一个空位", () => Duplicate(slot)));
+            choices.Add(new("复制到指定位置", () =>
             {
                 _held = (slot, mon, true);
-                App.ShowToast("Now choose an empty slot for the copy (A or a tap). B cancels.");
+                App.ShowToast("请选择要复制到的空位（按 A 或点击），按 B 取消。");
             }));
-            choices.Add(new("Legality report", () => { _report = true; _reportScroll = 0; }));
-            choices.Add(new("Export a copy (export folder)", () => Export(mon)));
-            choices.Add(new("Release", () => Release(slot, mon), App.Mover.CantEmpty(slot) is null));
+            choices.Add(new("合法性报告", () => { _report = true; _reportScroll = 0; }));
+            choices.Add(new("导出副本（export 文件夹）", () => Export(mon)));
+            choices.Add(new("放生", () => Release(slot, mon), App.Mover.CantEmpty(slot) is null));
         }
         else if (onSlot && UnderCursor is null)
         {
-            choices.Add(new("Create a Pokémon here", () => Create(slot)));
-            choices.Add(new("Import a file here (import folder)", () => ImportInto(slot)));
+            choices.Add(new("在此新建宝可梦", () => Create(slot)));
+            choices.Add(new("导入文件到此位置（import 文件夹）", () => ImportInto(slot)));
         }
         else if (onSlot && UnderCursor is not null)
         {
-            choices.Add(new("Legality report", () => { _report = true; _reportScroll = 0; }));
+            choices.Add(new("合法性报告", () => { _report = true; _reportScroll = 0; }));
         }
         if (!Trading && _pick is null && _held is null && Cur.BoxCount > 0 && !Cur.Party)
-            choices.Add(new("This box: name, wallpaper", () => BoxOptions(Cur)));
+            choices.Add(new("箱子设置：名称与壁纸", () => BoxOptions(Cur)));
         if (!Trading && App.Mover.Save is { HasParty: true })
-            choices.Add(new(_game.Party ? "Show the game's boxes" : "Show the game's party", ToggleParty));
-        choices.Add(new("Close", () => { }));
-        App.Menu(pk is null ? "Options" : MonSummary.From(pk).Title, choices, choices.Count - 1);
+            choices.Add(new(_game.Party ? "查看游戏箱子" : "查看游戏队伍", ToggleParty));
+        choices.Add(new("关闭", () => { }));
+        App.Menu(pk is null ? "选项" : MonSummary.From(pk).Title, choices, choices.Count - 1);
     }
 
     private void BoxOptions(Pane pane)
     {
         if (pane.Area == Area.Bank)
         {
-            App.Push(new KeyboardScreen(App, "Box name", KeyboardScreen.Kind.Text, _bank.Name, 16, name =>
+            App.Push(new KeyboardScreen(App, "箱子名称", KeyboardScreen.Kind.Text, _bank.Name, 16, name =>
             {
                 App.Bank.RenameBox(_bank.Box, name);
                 Load(_bank);
@@ -546,7 +546,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         }
         if (App.Mover.Save!.Sav is not (IBoxDetailName or IBoxDetailWallpaper))
         {
-            App.ShowToast("This game's boxes have no names or wallpapers to change.", true);
+            App.ShowToast("此游戏的箱子不支持修改名称或壁纸。", true);
             return;
         }
         App.Push(new SaveBoxScreen(App, pane.Box));
@@ -557,7 +557,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         try
         {
             var path = App.Bank.ExportPokemon(pk);
-            App.ShowToast($"Saved {Path.GetFileName(path)} in the export folder.");
+            App.ShowToast($"已导出 {Path.GetFileName(path)} 到 export 文件夹。");
         }
         catch (Exception ex)
         {
@@ -566,16 +566,16 @@ public sealed class BoxScreen(App app) : Screen(app)
     }
 
     private void Release(Slot slot, PKM pk) =>
-        App.Confirm($"Release {MonSummary.From(pk).Title}?", "It's gone for good (the save's backup and history.log keep a record).", "Release", () =>
-            App.Run("Releasing...", () =>
+        App.Confirm($"放生 {MonSummary.From(pk).Title}？", "放生后无法恢复（存档备份和 history.log 会保留记录）。", "放生", () =>
+            App.Run("正在放生...", () =>
             {
                 App.Mover.Remove(slot, "RELEASE");
                 return 0;
             }, _ =>
             {
                 Refresh();
-                App.ShowToast($"{MonSummary.From(pk).Title} was released.");
-            }, ex => App.Message("Not released", ex.Message)));
+                App.ShowToast($"已放生 {MonSummary.From(pk).Title}。");
+            }, ex => App.Message("放生失败", ex.Message)));
 
     /// <summary>A new Pokémon for an empty slot: its species (and for the bank, its game), then the editor.</summary>
     private void Create(Slot slot)
@@ -589,7 +589,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         // the bank keeps any format: which game's Pokémon is it?
         var games = new List<(int Value, string Text)>();
         if (App.Mover.Save is { } open)
-            games.Add(((int)open.Sav.Version, $"{Names.Game(open.Sav.Version)} (the open game, its trainer)"));
+            games.Add(((int)open.Sav.Version, $"{Names.Game(open.Sav.Version)}（当前存档及训练家）"));
         foreach (var v in new[] { GameVersion.RD, GameVersion.BU, GameVersion.YW, GameVersion.GD, GameVersion.SI, GameVersion.C, GameVersion.R, GameVersion.S,
                      GameVersion.E, GameVersion.FR, GameVersion.LG, GameVersion.D, GameVersion.P, GameVersion.Pt, GameVersion.HG, GameVersion.SS,
                      GameVersion.B, GameVersion.W, GameVersion.B2, GameVersion.W2 })
@@ -597,7 +597,7 @@ public sealed class BoxScreen(App app) : Screen(app)
             if (games.All(g => g.Value != (int)v))
                 games.Add(((int)v, Names.Game(v)));
         }
-        App.Push(new PickerScreen(App, "Which game is it from?", games, games[0].Value, value =>
+        App.Push(new PickerScreen(App, "选择所属游戏版本", games, games[0].Value, value =>
         {
             var v = (GameVersion)value;
             if (App.Mover.Save is { } s && s.Sav.Version == v)
@@ -621,9 +621,9 @@ public sealed class BoxScreen(App app) : Screen(app)
     private void ChooseSpecies(SaveFile sav, GameVersion version, ITrainerInfo trainer, Slot slot)
     {
         var src = EditSources.For(sav);
-        App.Push(new PickerScreen(App, $"New Pokémon for {Names.Game(version)}", EditSources.List(src.Species), 1, species =>
+        App.Push(new PickerScreen(App, $"新建 {Names.Game(version)} 宝可梦", EditSources.List(src.Species), 1, species =>
         {
-            App.Run($"Finding a {Names.Species((ushort)species)}...", () =>
+            App.Run($"正在生成 {Names.Species((ushort)species)}...", () =>
             {
                 var pk = MonEdit.Create((ushort)species, sav.PKMType, version, trainer, out var note);
                 return (pk, note);
@@ -656,10 +656,10 @@ public sealed class BoxScreen(App app) : Screen(app)
         }
         if (files.Count == 0)
         {
-            App.Message("Nothing to import", $"Put PKHeX files (.pk1 to .pk9) in {folder}, then choose this again.");
+            App.Message("没有可导入的文件", $"请将 PKHeX 文件（.pk1 至 .pk9）放入 {folder}，然后再试。");
             return;
         }
-        App.Push(new PickerScreen(App, "Import which file?", files.Select((f, i) => (i, Path.GetFileName(f))).ToList(), 0, i =>
+        App.Push(new PickerScreen(App, "选择要导入的文件", files.Select((f, i) => (i, Path.GetFileName(f))).ToList(), 0, i =>
         {
             var file = files[i];
             PKM? pk = null;
@@ -673,16 +673,16 @@ public sealed class BoxScreen(App app) : Screen(app)
             }
             if (pk is null)
             {
-                App.Message("Not a Pokémon file", $"{Path.GetFileName(file)} isn't a Pokémon PKHeX can read.");
+                App.Message("不是宝可梦文件", $"PKHeX 无法读取 {Path.GetFileName(file)}。");
                 return;
             }
             var check = App.Mover.Check(pk, slot.Area);
             if (!check.Ok)
             {
-                App.Message("Can't go there", check.Blocked!);
+                App.Message("无法导入到此处", check.Blocked!);
                 return;
             }
-            void Place() => App.Run("Importing...", () =>
+            void Place() => App.Run("正在导入...", () =>
             {
                 App.Mover.Replace(slot, check.Result!, "IMPORT");
                 var done = Path.Combine(folder, "done");
@@ -693,10 +693,10 @@ public sealed class BoxScreen(App app) : Screen(app)
             }, _ =>
             {
                 Refresh();
-                App.ShowToast($"{MonSummary.From(check.Result!).Title} imported{(check.Note is null ? "." : ": " + check.Note)}");
-            }, ex => App.Message("Not imported", ex.Message));
+                App.ShowToast($"已导入 {MonSummary.From(check.Result!).Title}{(check.Note is null ? "。" : "：" + check.Note)}");
+            }, ex => App.Message("导入失败", ex.Message));
             if (check.Warnings.Count > 0)
-                App.Confirm("This Pokémon isn't legal", string.Join("\n", check.Warnings) + "\n\nPut it in the game anyway?", "Import anyway", Place);
+                App.Confirm("这只宝可梦不合法", string.Join("\n", check.Warnings) + "\n\n仍要放入存档中吗？", "仍要导入", Place);
             else
                 Place();
         }));
@@ -818,7 +818,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         }
         if (pk is not null)
         {
-            string where = _held is { } h ? "Holding: from " + App.Mover.Where(h.From) : App.Mover.Where(SlotOf(Cur, _row * 6 + _col));
+            string where = _held is { } h ? "已拿起：来自 " + App.Mover.Where(h.From) : App.Mover.Where(SlotOf(Cur, _row * 6 + _col));
             Views.MonDetails(c, App, pk, App.VerdictFor(pk), where);
             return;
         }
@@ -840,60 +840,59 @@ public sealed class BoxScreen(App app) : Screen(app)
     private void DrawNoSave(Canvas c)
     {
         var p = c.P;
-        c.Text("No game open", 320, 150, 30, p.Ink, Align.Center, bold: true);
-        var hint = !App.SavesScanned ? "Looking for game saves..." : App.Saves.Count == 0
-            ? "No game saves were found. Saves are looked for in " + string.Join(", ", App.Cfg.SaveFolders) + "."
-            : $"{App.Saves.Count} game save{(App.Saves.Count == 1 ? "" : "s")} found. Press SELECT (or tap the left box) to open one.";
+        c.Text("未打开存档", 320, 150, 30, p.Ink, Align.Center, bold: true);
+        var hint = !App.SavesScanned ? "正在搜索游戏存档..." : App.Saves.Count == 0
+            ? "未找到游戏存档。搜索目录：" + string.Join("、", App.Cfg.SaveFolders) + "。"
+            : $"找到 {App.Saves.Count} 个游戏存档。按 SELECT（或点击左侧箱子）打开。";
         c.Paragraph(hint, 80, 200, 480, 18, p.Muted);
-        c.Paragraph("Close the game before moving Pokémon: the emulator writes its own copy of the save when it quits.", 80, 300, 480, 15, p.Muted);
+        c.Paragraph("移动宝可梦前请先关闭游戏：模拟器退出时会覆盖写入自己的存档副本。", 80, 300, 480, 15, p.Muted);
     }
 
     private void DrawBankOverview(Canvas c)
     {
         var p = c.P;
         c.Panel(16, 52, 608, 416, false, 0);
-        c.Text("Bank", 36, 72, 30, p.Ink, bold: true);
+        c.Text("银行", 36, 72, 30, p.Ink, bold: true);
         int total = App.Bank.Count;
-        c.Text($"{total} Pokémon in {App.Bank.BoxCount} boxes of 30", 36, 114, 18, p.Ink);
+        c.Text($"共 {total} 只宝可梦，{App.Bank.BoxCount} 个箱子（每箱 30 格）", 36, 114, 18, p.Ink);
         var byFormat = App.Bank.All().GroupBy(x => x.Pk.Extension.ToUpperInvariant()).OrderBy(g => g.Key).ToList();
         float x = 36;
         foreach (var g in byFormat)
             x += c.Tag($"{g.Key}  {g.Count()}", x, 148, p.Accent) + 8;
-        c.Text($"This box: {_bank.Name}, {_bank.Count} of 30", 36, 186, 17, p.Muted);
-        c.Paragraph("Pokémon keep the format of the game they came from, and change it only when they move into a newer game: " +
-                    "Gen 3 to Gen 4 as with Pal Park, Gen 4 to Gen 5 as with Poké Transfer. They never go back to an older game.",
+        c.Text($"当前箱子：{_bank.Name}，{_bank.Count}/30", 36, 186, 17, p.Muted);
+        c.Paragraph("宝可梦会保留原世代格式，仅在移入更新世代的游戏时转换：第三世代到第四世代按伙伴公园规则，第四世代到第五世代按宝可传送规则，无法逆向传回旧世代。",
             36, 226, 568, 15, p.Muted);
-        c.Paragraph($"Files: {App.Cfg.BankFolder}. Put PKHeX files (.pk3, .pk4...) in {App.Cfg.ImportFolder} to add them.",
+        c.Paragraph($"文件目录：{App.Cfg.BankFolder}。将 PKHeX 文件（.pk3、.pk4...）放入 {App.Cfg.ImportFolder} 即可导入。",
             36, 330, 568, 15, p.Muted);
-        c.Text("Legality is checked with PKHeX " + typeof(PKM).Assembly.GetName().Version?.ToString(3), 36, 430, 13, p.Muted);
+        c.Text("合法性检查由 PKHeX " + typeof(PKM).Assembly.GetName().Version?.ToString(3) + " 提供", 36, 430, 13, p.Muted);
     }
 
     private void DrawTradeTop(Canvas c)
     {
         var s = Session!;
         var p = c.P;
-        Views.Header(c, App, $"Trading with {s.PartnerName}", $"ID {s.PartnerId} · {App.Trainers.Describe(s.PartnerKey, s.PartnerName)}");
+        Views.Header(c, App, $"正在与 {s.PartnerName} 交换", $"ID {s.PartnerId} · {App.Trainers.Describe(s.PartnerKey, s.PartnerName)}");
         if (App.Trade!.ShowPartnerReport && s.Theirs is not null)
         {
             DrawReport(c, s.Theirs.Pk, s.Theirs.Verdict);
             return;
         }
-        string? partnerCheck = s.Mine?.PartnerSaysValid is { } ok ? $"{s.PartnerName}'s check: {(ok ? "legal" : s.Mine.PartnerHeadline)}" : null;
+        string? partnerCheck = s.Mine?.PartnerSaysValid is { } ok ? $"{s.PartnerName} 的检查：{(ok ? "合法" : s.Mine.PartnerHeadline)}" : null;
         var lobbyLine = LobbyLine(s);
         float cardH = lobbyLine is null ? 366 : 340;
-        Views.OfferCard(c, 16, 52, 296, cardH, "You offer", s.Mine, s.Mine is null ? null : App.VerdictFor(s.Mine.Pk), s.IAccepted,
+        Views.OfferCard(c, 16, 52, 296, cardH, "你提供", s.Mine, s.Mine is null ? null : App.VerdictFor(s.Mine.Pk), s.IAccepted,
             partnerCheck, s.Mine?.PartnerSaysValid ?? true);
-        Views.OfferCard(c, 328, 52, 296, cardH, $"{s.PartnerName} offers", s.Theirs, s.Theirs?.Verdict, s.TheyAccepted, null, true);
+        Views.OfferCard(c, 328, 52, 296, cardH, $"{s.PartnerName} 提供", s.Theirs, s.Theirs?.Verdict, s.TheyAccepted, null, true);
         if (lobbyLine is { } ll)
             c.Text(ll.Text, 320, 398, 15, ll.Ok ? p.Good : p.Warn, Align.Center, bold: true, maxW: 600);
-        string status = s.Phase == TradePhase.Exchanging ? "Trading..."
-            : s.Mine is null ? "Pick the Pokémon to offer with A."
-            : s.Theirs is null ? $"Waiting for {s.PartnerName} to offer a Pokémon."
-            : s.IAccepted && s.TheyAccepted ? "Both accepted: trading..."
-            : s.IAccepted ? $"Waiting for {s.PartnerName} to accept."
-            : s.AcceptWait > TimeSpan.Zero ? $"{s.PartnerName} changed their offer. Check it before accepting."
-            : s.TheyAccepted ? $"{s.PartnerName} accepted. Press START to accept the trade."
-            : "Press START to accept this trade.";
+        string status = s.Phase == TradePhase.Exchanging ? "正在交换..."
+            : s.Mine is null ? "按 A 选择要提供的宝可梦。"
+            : s.Theirs is null ? $"等待 {s.PartnerName} 提供宝可梦。"
+            : s.IAccepted && s.TheyAccepted ? "双方已同意，正在交换..."
+            : s.IAccepted ? $"等待 {s.PartnerName} 同意。"
+            : s.AcceptWait > TimeSpan.Zero ? $"{s.PartnerName} 更改了宝可梦，请确认后再同意。"
+            : s.TheyAccepted ? $"{s.PartnerName} 已同意。按 START 同意交换。"
+            : "按 START 同意本次交换。";
         c.Fill(16, 428, 608, 40, p.Chip);
         c.Text(status, 320, 437, 18, p.Ink, Align.Center, bold: true, maxW: 590);
     }
@@ -905,25 +904,25 @@ public sealed class BoxScreen(App app) : Screen(app)
         if (t.HostLobby is { } host)
         {
             if (host.Want == 0)
-                return ("Your lobby is open to any offer.", true);
+                return ("你的大厅接受任意宝可梦。", true);
             var want = Names.Species(host.Want);
             if (s.Theirs is null)
-                return ($"Your lobby asks for {want}.", true);
+                return ($"你的大厅求购 {want}。", true);
             return s.Theirs.Pk.Species == host.Want && !s.Theirs.Pk.IsEgg
-                ? ($"Their offer is the {want} you asked for.", true)
-                : ($"You asked for {want}; they offer {s.Theirs.Summary.Title} instead.", false);
+                ? ($"对方提供的正是你想要的 {want}。", true)
+                : ($"你想要 {want}，但对方提供的是 {s.Theirs.Summary.Title}。", false);
         }
         if (t.JoinedLobby is { } joined)
         {
             if (s.Theirs is not null && !joined.Advertises(s.Theirs.Pk))
-                return ($"Not what the lobby listed: it listed {joined.OfferName} Lv {joined.Level}{(joined.Shiny ? " (shiny)" : "")}.", false);
+                return ($"与大厅展示不符：大厅展示的是 {joined.OfferName} Lv.{joined.Level}{(joined.Shiny ? " (异色)" : "")}。", false);
             if (joined.Want == 0)
-                return ("This lobby takes any offer.", true);
+                return ("此大厅接受任意宝可梦。", true);
             if (s.Mine is null)
-                return ($"The lobby wants {joined.WantName}: yours are framed in green.", true);
+                return ($"此大厅想要 {joined.WantName}：你拥有的已用绿框标出。", true);
             return joined.Wants(s.Mine.Pk)
-                ? ($"Your offer is the {joined.WantName} the lobby wants.", true)
-                : ($"The lobby wants {joined.WantName}, not {s.Mine.Summary.Title}.", false);
+                ? ($"你提供的正是大厅想要的 {joined.WantName}。", true)
+                : ($"此大厅想要 {joined.WantName}，而不是 {s.Mine.Summary.Title}。", false);
         }
         return null;
     }
@@ -975,18 +974,18 @@ public sealed class BoxScreen(App app) : Screen(app)
             c.Icon(Icons.Right, x + PaneW - 22, PaneY + 13, 2, p.Muted);
             string title = pane.Area == Area.Bank ? pane.Name : $"{App.Mover.Save!.Entry.GameName}: {pane.Name}";
             if (pane.Party)
-                title = $"{App.Mover.Save!.Entry.GameName}: Party";
+                title = $"{App.Mover.Save!.Entry.GameName}: 队伍";
             c.Text(title, x + PaneW / 2, PaneY + 7, 16, p.Ink, Align.Center, bold: true, maxW: PaneW - 80);
             c.Text($"{pane.Count}/{pane.SlotCount}", x + PaneW / 2, PaneY + 25, 11, p.Muted, Align.Center);
         }
         else
         {
-            c.Text(pane.Area == Area.Save ? "No game open" : "Bank", x + PaneW / 2, PaneY + 10, 16, p.Muted, Align.Center, bold: true);
+            c.Text(pane.Area == Area.Save ? "未打开存档" : "银行", x + PaneW / 2, PaneY + 10, 16, p.Muted, Align.Center, bold: true);
         }
 
         if (pane.Area == Area.Save && pane.BoxCount == 0)
         {
-            c.Paragraph(Trading ? "Leave the trade to open a game." : "Tap here or press SELECT to open a game save.",
+            c.Paragraph(Trading ? "离开交换后才能打开存档。" : "点击此处或按 SELECT 打开游戏存档。",
                 x + 24, GridY + 80, PaneW - 48, 17, p.Muted);
             if (focusedPane && _row >= 0)
                 c.Frame(x + 2, GridY - 4, PaneW - 4, 5 * Cell + 6, p.Edge, 2);
@@ -996,7 +995,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         if (pane.Party)
         {
             // the party is the top row: the rest of the page says so, and how to get to the boxes
-            c.Paragraph($"The party, as the game keeps it: {pane.Count} of 6. Pokémon put here join the end of it; the game needs one that isn't an egg. L/R (or Boxes) go to the boxes.",
+            c.Paragraph($"游戏当前队伍：{pane.Count}/6。放入的宝可梦会排在队尾；队伍中至少需保留一只非蛋宝可梦。按 L/R（或点“箱子”）切换到箱子。",
                 x + 24, GridY + Cell + 40, PaneW - 48, 15, p.Muted);
         }
         var offered = Session?.Mine?.Source is ValueTuple<Slot, SaveSession?> src ? src.Item1 : (Slot?)null;
@@ -1062,7 +1061,7 @@ public sealed class BoxScreen(App app) : Screen(app)
         else if (Trading)
         {
             var s = Session!;
-            msg = s.Log.Count > 0 ? s.Log[^1] : $"Connected to {s.PartnerName}.";
+            msg = s.Log.Count > 0 ? s.Log[^1] : $"已连接到 {s.PartnerName}。";
         }
         else if (_pick is { } pick)
         {
@@ -1072,14 +1071,14 @@ public sealed class BoxScreen(App app) : Screen(app)
         else if (_held is { } h)
         {
             msg = h.Copy
-                ? $"Copying {MonSummary.From(h.Pk).Title}: put the copy in an empty slot."
-                : $"Holding {MonSummary.From(h.Pk).Title}: put it in an empty slot, or on another Pokémon to swap.";
+                ? $"正在复制 {MonSummary.From(h.Pk).Title}：请放入空位。"
+                : $"已拿起 {MonSummary.From(h.Pk).Title}：放入空位，或放到另一只宝可梦上交换位置。";
         }
         else
         {
-            msg = App.Mover.Save is null ? "Open a game save to move Pokémon between it and the bank."
-                : _game.Party && _pane == 0 ? "The party: pick a Pokémon up with A (or touch it) to move it to a box or the bank."
-                : "Pick a Pokémon up with A (or touch it) to move it. Y: edit, duplicate...";
+            msg = App.Mover.Save is null ? "打开游戏存档以在存档与银行间移动宝可梦。"
+                : _game.Party && _pane == 0 ? "当前为队伍：按 A（或点击）拿起宝可梦，移入箱子或银行。"
+                : "按 A（或点击）拿起并移动宝可梦。按 Y 编辑、复制等。";
         }
         c.Text(msg, 16, y + 13, 16, col, maxW: 608);
 
@@ -1092,12 +1091,12 @@ public sealed class BoxScreen(App app) : Screen(app)
         if (Trading)
         {
             var s = Session!;
-            labels = [s.IAccepted ? "Unaccept" : "Accept", "Withdraw", "Their report", "Leave"];
+            labels = [s.IAccepted ? "取消同意" : "同意", "撤回", "对方报告", "离开"];
             actions = [StartButton, () => { if (s.Mine is not null) s.Withdraw(); }, () => { if (s.Theirs is not null) { App.Trade!.ShowPartnerReport = !App.Trade.ShowPartnerReport; _report = App.Trade.ShowPartnerReport; } }, LeaveTrade];
         }
         else
         {
-            labels = ["Games", _game.Party ? "Boxes" : "Party", "Options", "Trade", "Menu"];
+            labels = ["存档", _game.Party ? "箱子" : "队伍", "选项", "交换", "菜单"];
             actions = [() => App.Push(new SavePickerScreen(App)), ToggleParty, Options, () => App.Push(new TradeMenuScreen(App)), () => MainMenu.Show(App)];
         }
         for (int i = 0; i < count; i++)
@@ -1111,27 +1110,27 @@ public sealed class BoxScreen(App app) : Screen(app)
         float x = 8;
         if (Trading)
         {
-            x += c.Hint("A", "Offer", x, y);
-            x += c.Hint("START", Session!.IAccepted ? "Unaccept" : "Accept", x, y);
-            x += c.Hint("X", "Their report", x, y);
-            c.Hint("SELECT", "Leave", x, y);
+            x += c.Hint("A", "提供", x, y);
+            x += c.Hint("START", Session!.IAccepted ? "取消同意" : "同意", x, y);
+            x += c.Hint("X", "对方报告", x, y);
+            c.Hint("SELECT", "离开", x, y);
         }
         else if (_pick is not null)
         {
-            x += c.Hint("A", "Choose", x, y);
-            x += c.Hint("B", "Cancel", x, y);
-            c.Hint("L/R", "Box", x, y);
+            x += c.Hint("A", "选择", x, y);
+            x += c.Hint("B", "取消", x, y);
+            c.Hint("L/R", "箱子", x, y);
         }
         else
         {
-            x += c.Hint("A", _held is null ? "Pick up" : _held.Value.Copy ? "Put copy" : "Put down", x, y);
-            x += c.Hint("B", "Cancel", x, y);
-            x += c.Hint("L/R", "Box/Party", x, y);
-            x += c.Hint("X", "Report", x, y);
-            x += c.Hint("Y", "Options", x, y);
-            c.Hint("SELECT", "Games", x, y);
+            x += c.Hint("A", _held is null ? "拿起" : _held.Value.Copy ? "放置副本" : "放下", x, y);
+            x += c.Hint("B", "取消", x, y);
+            x += c.Hint("L/R", "箱子/队伍", x, y);
+            x += c.Hint("X", "报告", x, y);
+            x += c.Hint("Y", "选项", x, y);
+            c.Hint("SELECT", "存档", x, y);
         }
         if (App.PendingChecks > 0)
-            c.Text($"checking {App.PendingChecks}...", 632, 456, 12, p.Muted, Align.Right);
+            c.Text($"检查中 {App.PendingChecks}...", 632, 456, 12, p.Muted, Align.Right);
     }
 }
