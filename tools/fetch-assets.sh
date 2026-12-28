@@ -13,7 +13,15 @@ FONTS=${BANK_FONTS:-$HERE/../dii-ess-aye/themes/rocknixds-pixel-dark/rnds/fonts}
 
 mkdir -p "$OUT/fonts" "$OUT/sprites"
 for f in PixelifySans-Regular.ttf PixelifySans-Medium.ttf OFL.txt; do
-    cp "$FONTS/$f" "$OUT/fonts/$f"
+    if [ -f "$FONTS/$f" ]; then
+        cp "$FONTS/$f" "$OUT/fonts/$f"
+    elif [ ! -f "$OUT/fonts/$f" ]; then
+        case "$f" in
+            OFL.txt) URL="https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/OFL.txt" ;;
+            *) URL="https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/static/$f" ;;
+        esac
+        curl -fsSL "$URL" -o "$OUT/fonts/$f"
+    fi
 done
 
 if [ -f "$OUT/sprites/.pkhex-$PKHEX_TAG" ]; then
